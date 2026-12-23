@@ -1,0 +1,8 @@
+{
+  "defaultTheme": "j3",
+  "defaultThemeSetAt": "__NOW__",
+  "defaultAppearance": "dark",
+  "defaultAppearanceSetAt": "__NOW__",
+  "threadGroupsEnabled": true,
+  "idleCompaction": "onReturn"
+}

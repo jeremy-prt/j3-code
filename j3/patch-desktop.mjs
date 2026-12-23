@@ -1,0 +1,51 @@
+// Adapte le dossier dist-electron officiel à J3 Code.
+// Chaque retouche vérifie son repère : si T3 change, la fabrication échoue au lieu de passer en silence.
+import * as NodeFS from "node:fs";
+import * as NodePath from "node:path";
+import * as NodeURL from "node:url";
+
+const [dossier, depot] = process.argv.slice(2);
+if (!dossier || !depot) throw new Error("usage : patch-desktop.mjs <dist-electron> <dépôt>");
+const ponts = NodePath.join(NodePath.dirname(NodeURL.fileURLToPath(import.meta.url)), "desktop");
+
+function retoucher(fichier, ...changements) {
+  const chemin = NodePath.join(dossier, fichier);
+  let texte = NodeFS.readFileSync(chemin, "utf8");
+  for (const [avant, apres] of changements) {
+    const trouves = texte.split(avant).length - 1;
+    if (trouves !== 1)
+      throw new Error(
+        `${fichier} : ${trouves} repère(s) au lieu d'un pour ${JSON.stringify(avant)}`,
+      );
+    texte = texte.replace(avant, () => apres);
+  }
+  NodeFS.writeFileSync(chemin, texte);
+}
+
+const debut = [
+  "process.env.T3CODE_HOME = require('node:path').join(require('node:os').homedir(), '.j3-code');",
+  "process.env.T3CODE_DISABLE_AUTO_UPDATE = 'true';",
+  'require("./sous-chats.cjs");',
+  'require("./maj.cjs");',
+].join("\n");
+retoucher("boot.cjs", ['require("./main.cjs");', `${debut}\nrequire("./main.cjs");`]);
+
+for (const pont of ["sous-chats.cjs", "maj.cjs"])
+  NodeFS.copyFileSync(NodePath.join(ponts, pont), NodePath.join(dossier, pont));
+NodeFS.writeFileSync(NodePath.join(dossier, "j3-config.json"), JSON.stringify({ depot }));
+
+const preload = NodePath.join(dossier, "preload.cjs");
+NodeFS.writeFileSync(
+  preload,
+  NodeFS.readFileSync(NodePath.join(ponts, "preload-j3.cjs"), "utf8") +
+    NodeFS.readFileSync(preload, "utf8"),
+);
+
+retoucher(
+  "main.cjs",
+  ['current: "t3code-v2"', 'current: "j3-code"'],
+  [
+    "yield* electronApp.setName(`${environment.branding.baseName} ${environment.branding.stageLabel}`);",
+    'yield* electronApp.setName("J3 Code");',
+  ],
+);

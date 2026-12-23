@@ -105,7 +105,8 @@ Ne désactive aucun test, ne retire aucune ligne de j3/A-GARDER.md, ne committe 
   suivre en-cours "fabrication de l'app"
   J3_DEPOT_FINAL="$J3_DEPOT" j3/fabriquer-app.sh "$tag" "$prete" || echec "fabrication de l'app"
   git add -A
-  git commit -q --no-verify --allow-empty -m "deps: mise à jour de T3 Code $base → $tag"
+  git diff --cached --quiet ||
+    git commit -q --no-verify -m "deps: mise à jour de T3 Code $base → $tag"
   trap - EXIT
   suivre pret "prête" "$(git rev-parse HEAD)"
 }

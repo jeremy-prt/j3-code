@@ -2,7 +2,10 @@ import { describe, expect, it } from "vite-plus/test";
 import type { ThreadStructureTurnItem } from "@t3tools/client-runtime/state/shell";
 import { OrchestrationV2ProviderTurnTokenUsage } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
-import { formatContextWindowCompactionMessage } from "../components/chat/compaction.logic";
+import {
+  effectiveContextWindow,
+  formatContextWindowCompactionMessage,
+} from "../components/chat/compaction.logic";
 import * as DateTime from "effect/DateTime";
 import { ContextTransferId, ProviderThreadId, RunId, ThreadId } from "@t3tools/contracts";
 import { makeThreadProjectionFixture } from "../test-fixtures";
@@ -193,5 +196,16 @@ describe("formatContextWindowTokens", () => {
     expect(
       [1_500, 12_000, 1_500_000].map((value) => formatContextWindowTokens(value, "de")),
     ).toEqual(["1,5k", "12k", "1,5m"]);
+  });
+});
+
+describe("effectiveContextWindow", () => {
+  it("shows the compaction window when it is below the model's", () => {
+    expect(effectiveContextWindow(1_000_000, 367_000)).toBe(400_000);
+  });
+  it("never exceeds the model's window", () => {
+    expect(effectiveContextWindow(200_000, 180_000)).toBe(200_000);
+    expect(effectiveContextWindow(1_000_000, null)).toBe(1_000_000);
+    expect(effectiveContextWindow(null, 367_000)).toBeNull();
   });
 });

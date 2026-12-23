@@ -41,3 +41,4 @@ Ajouter une ligne à chaque nouvelle modif d'interface. Le moteur de T3 n'est ja
 | Pas d'écran de connexion T3 Connect au premier lancement            | `apps/web/src/routes/welcome.tsx`                           | `<DesktopSignInStep enabled={false}>`       |
 | Pas de demande d'étoile GitHub                                      | `apps/web/src/components/chat/useComposerSend.ts`           | `J3: no GitHub star prompt`                 |
 | Icônes J3 au démarrage et dans les favoris                          | `apps/web/index.html`                                       | `src="/apple-touch-icon.png"`               |
+| Contexte affiché sur 400 000, là où Claude compacte                 | `apps/web/src/components/chat/ThreadDetailsUsage.tsx`       | `effectiveContextWindow(`                   |

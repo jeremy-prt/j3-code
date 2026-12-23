@@ -75,6 +75,20 @@ function ComposerAttachmentUploadProgress({
   return useAttachmentUploadProgress(id, upload) ?? fallback ?? null;
 }
 
+// La croix dépasse du coin : c'est le contenu qui est rogné, pas la vignette.
+const ATTACHMENT_TILE_CLASS = "size-full overflow-hidden rounded-lg border border-border/80";
+const ATTACHMENT_REMOVE_CLASS =
+  "absolute -right-2 -top-2 flex opacity-0 transition-opacity duration-150 pointer-coarse:opacity-100 group-hover/attachment:opacity-100 group-focus-within/attachment:opacity-100";
+
+function AttachmentHoverShade() {
+  return (
+    <span
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 rounded-lg bg-black/35 opacity-0 transition-opacity duration-150 group-hover/attachment:opacity-100"
+    />
+  );
+}
+
 function ComposerImageFallback() {
   const gt = useGT();
   return (
@@ -235,7 +249,7 @@ export function ComposerAttachmentMediaRow({
         "mb-3 flex max-w-full gap-2",
         pendingSnapShotIds.length > 0 ||
           expandedImages.some((image) => image.source?.kind === "snap-shot")
-          ? "snap-x snap-proximity overflow-x-auto overscroll-x-contain pb-1 scrollbar-thumb-foreground/18 scrollbar-track-transparent [scrollbar-width:thin] [&::-webkit-scrollbar]:h-2.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:border-3 [&::-webkit-scrollbar-thumb]:border-transparent [&::-webkit-scrollbar-thumb]:bg-foreground/18 [&::-webkit-scrollbar-thumb]:bg-clip-content [&::-webkit-scrollbar-thumb:hover]:bg-foreground/28 [&::-webkit-scrollbar-track]:mx-1 [&::-webkit-scrollbar-track]:bg-transparent"
+          ? "-mt-2 snap-x snap-proximity overflow-x-auto pt-2 overscroll-x-contain pb-1 scrollbar-thumb-foreground/18 scrollbar-track-transparent [scrollbar-width:thin] [&::-webkit-scrollbar]:h-2.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:border-3 [&::-webkit-scrollbar-thumb]:border-transparent [&::-webkit-scrollbar-thumb]:bg-foreground/18 [&::-webkit-scrollbar-thumb]:bg-clip-content [&::-webkit-scrollbar-thumb:hover]:bg-foreground/28 [&::-webkit-scrollbar-track]:mx-1 [&::-webkit-scrollbar-track]:bg-transparent"
           : "flex-wrap",
       )}
     >
@@ -267,49 +281,52 @@ export function ComposerAttachmentMediaRow({
                 "group/attachment shrink-0 snap-start bg-background",
                 source?.kind === "snap-shot"
                   ? SNAP_SHOT_ATTACHMENT_FRAME_CLASS
-                  : "relative h-16 w-16 overflow-hidden rounded-lg border border-border/80",
+                  : "relative h-16 w-16 rounded-lg",
                 snapShotAnimationPending && "invisible",
               )}
             >
-              {!ready || ready.previewUrl ? (
-                <button
-                  type="button"
-                  className={cn("h-full w-full", ready && "cursor-zoom-in")}
-                  aria-label={gt`Preview ${{ name: image.name }}`}
-                  disabled={!ready}
-                  onClick={() => {
-                    const preview = buildExpandedImagePreview(
-                      images,
-                      image.id,
-                      onCopySnapshot,
-                      onSaveImageEdit,
-                    );
-                    if (!preview) return;
-                    onExpandImage(preview);
-                  }}
-                >
-                  <ComposerImageThumbnail
-                    file={image.file}
-                    alt={image.name}
-                    className="h-full w-full object-cover"
-                    fallback={
-                      ready && isHeicImageFile({ name: ready.name, type: ready.mimeType }) ? (
-                        <AttachmentImage
-                          name={ready.name}
-                          mimeType={ready.mimeType}
-                          src={ready.previewUrl}
-                          alt=""
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        <ComposerImageFallback />
-                      )
-                    }
-                  />
-                </button>
-              ) : (
-                <ComposerImageFallback />
-              )}
+              <div className={source?.kind === "snap-shot" ? "contents" : ATTACHMENT_TILE_CLASS}>
+                {!ready || ready.previewUrl ? (
+                  <button
+                    type="button"
+                    className={cn("h-full w-full", ready && "cursor-zoom-in")}
+                    aria-label={gt`Preview ${{ name: image.name }}`}
+                    disabled={!ready}
+                    onClick={() => {
+                      const preview = buildExpandedImagePreview(
+                        images,
+                        image.id,
+                        onCopySnapshot,
+                        onSaveImageEdit,
+                      );
+                      if (!preview) return;
+                      onExpandImage(preview);
+                    }}
+                  >
+                    <ComposerImageThumbnail
+                      file={image.file}
+                      alt={image.name}
+                      className="h-full w-full object-cover"
+                      fallback={
+                        ready && isHeicImageFile({ name: ready.name, type: ready.mimeType }) ? (
+                          <AttachmentImage
+                            name={ready.name}
+                            mimeType={ready.mimeType}
+                            src={ready.previewUrl}
+                            alt=""
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <ComposerImageFallback />
+                        )
+                      }
+                    />
+                  </button>
+                ) : (
+                  <ComposerImageFallback />
+                )}
+              </div>
+              {source?.kind === "snap-shot" ? null : <AttachmentHoverShade />}
               {source?.kind === "snap-shot" ? (
                 <SnapShotAttachmentDetails
                   source={source}
@@ -341,7 +358,7 @@ export function ComposerAttachmentMediaRow({
                 />
               )}
               {(!ready || upload?.status === "uploading") && (
-                <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-background/85 px-1 text-center text-3xs text-foreground">
+                <span className="pointer-events-none absolute inset-x-0 bottom-0 rounded-b-lg bg-background/85 px-1 text-center text-3xs text-foreground">
                   {upload?.status === "uploading" ? (
                     <ComposerAttachmentUploadProgress id={image.id} upload={upload} />
                   ) : (
@@ -376,13 +393,13 @@ export function ComposerAttachmentMediaRow({
               )}
               <span
                 className={cn(
-                  "absolute right-1 top-1 flex",
-                  source?.kind === "snap-shot" &&
-                    "opacity-0 transition-opacity pointer-coarse:opacity-100 group-hover/attachment:opacity-100 group-focus-within/attachment:opacity-100",
+                  source?.kind === "snap-shot"
+                    ? "absolute right-1 top-1 flex opacity-0 transition-opacity pointer-coarse:opacity-100 group-hover/attachment:opacity-100 group-focus-within/attachment:opacity-100"
+                    : ATTACHMENT_REMOVE_CLASS,
                 )}
               >
                 <Button
-                  variant="media-close"
+                  variant={source?.kind === "snap-shot" ? "media-close" : "media-remove"}
                   size="icon-xs"
                   onClick={() => onRemoveImage(image.id)}
                   aria-label={gt`Remove ${{ name: image.name }}`}
@@ -427,11 +444,14 @@ export function ComposerAttachmentMediaRow({
         return (
           <div
             key={file.id}
-            className="relative h-16 w-16 shrink-0 snap-start overflow-hidden rounded-lg border border-border/80 bg-black"
+            className="group/attachment relative h-16 w-16 shrink-0 snap-start rounded-lg bg-black"
           >
             <button
               type="button"
-              className="flex h-full w-full cursor-zoom-in flex-col items-center justify-center gap-1 px-1 text-white"
+              className={cn(
+                ATTACHMENT_TILE_CLASS,
+                "relative flex cursor-zoom-in flex-col items-center justify-center gap-1 px-1 text-white",
+              )}
               aria-label={gt`Play ${{ name: file.name }}`}
               onClick={() => {
                 if (file.file !== null) {
@@ -451,8 +471,9 @@ export function ComposerAttachmentMediaRow({
               )}
               <PlayIcon className="relative z-10 size-4 fill-current drop-shadow-md" />
             </button>
+            <AttachmentHoverShade />
             {upload?.status === "uploading" && (
-              <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-background/85 px-1 text-center text-3xs text-foreground">
+              <span className="pointer-events-none absolute inset-x-0 bottom-0 rounded-b-lg bg-background/85 px-1 text-center text-3xs text-foreground">
                 <ComposerAttachmentUploadProgress id={file.id} upload={upload} />
               </span>
             )}
@@ -479,15 +500,16 @@ export function ComposerAttachmentMediaRow({
                 <RefreshIcon />
               </SharedTooltipTrigger>
             )}
-            <Button
-              variant="media-close"
-              size="icon-xs"
-              className="absolute right-1 top-1"
-              onClick={() => onRemoveFile(file.id)}
-              aria-label={gt`Remove ${{ name: file.name }}`}
-            >
-              <XIcon />
-            </Button>
+            <span className={ATTACHMENT_REMOVE_CLASS}>
+              <Button
+                variant="media-remove"
+                size="icon-xs"
+                onClick={() => onRemoveFile(file.id)}
+                aria-label={gt`Remove ${{ name: file.name }}`}
+              >
+                <XIcon />
+              </Button>
+            </span>
           </div>
         );
       })}

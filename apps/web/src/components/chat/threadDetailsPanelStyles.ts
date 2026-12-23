@@ -10,6 +10,10 @@ const THREAD_DETAILS_PANEL_ROW_SURFACE_CLASS = `${THREAD_DETAILS_PANEL_RESTING_B
 const THREAD_DETAILS_PANEL_SPLIT_BUTTON_SURFACE_CLASS = `${THREAD_DETAILS_PANEL_ROW_SURFACE_CLASS} data-popup-open:!bg-black/[0.035] dark:data-popup-open:!bg-white/[0.08]`;
 const THREAD_DETAILS_PANEL_SPLIT_GROUP_SURFACE_CLASS = `${THREAD_DETAILS_PANEL_HOVER_SURFACE_CLASS} has-[[data-popup-open]]:bg-black/[0.035] dark:has-[[data-popup-open]]:bg-white/[0.08]`;
 
+// Le filet s'arrête à l'alignement des libellés au lieu de toucher les bords du panneau.
+export const THREAD_DETAILS_PANEL_DIVIDER_CLASS =
+  "relative before:pointer-events-none before:absolute before:inset-x-4.5 before:top-0 before:hidden before:h-px before:bg-border/65";
+
 export const THREAD_DETAILS_PANEL_ROW_CONTENT_CLASS = "gap-2.5 px-2.5 text-left";
 
 export const THREAD_DETAILS_PANEL_LABEL_CLASS =

@@ -1397,6 +1397,16 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const [composerMenuAnchor, setComposerMenuAnchor] = useState<HTMLDivElement | null>(null);
   const [hasWrappedPrompt, observeWrappedPrompt] = useComposerMultilinePrompt();
   const hasMultilinePrompt = prompt.includes("\n") || hasWrappedPrompt;
+  const wantsStackedComposer =
+    hasMultilinePrompt ||
+    composerImages.length > 0 ||
+    composerFiles.length > 0 ||
+    (queuedTiles?.length ?? 0) > 0;
+  // Reste empilé jusqu'à ce que la saisie soit vide : la largeur gagnée ferait sinon
+  // revenir le texte sur une ligne, puis repartir.
+  const [isComposerStacked, setIsComposerStacked] = useState(false);
+  if (wantsStackedComposer && !isComposerStacked) setIsComposerStacked(true);
+  if (!wantsStackedComposer && isComposerStacked && prompt === "") setIsComposerStacked(false);
   // A pending question stays expanded: its card moves into the banner dock,
   // so collapsing would leave the surface empty and squashed beneath it.
   const isComposerCollapsedMobile =
@@ -4958,7 +4968,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
               !props.resumeCompactionTokens &&
               !providerInputSubmissionError &&
               !composerSubmissionError
-                ? ""
+                ? isComposerStacked
+                  ? "stacked"
+                  : "inline"
                 : undefined
             }
             data-chat-composer-mobile-collapsed={isComposerCollapsedMobile ? "true" : "false"}

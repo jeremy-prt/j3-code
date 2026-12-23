@@ -2,8 +2,12 @@ import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentId, HostPressureLevel, HostResourcesSnapshot } from "@t3tools/contracts";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { useGT, plural, part } from "gt-react";
+import * as Schema from "effect/Schema";
+import { ChevronDownIcon, CpuIcon } from "lucide-react";
 import { use, useState, useSyncExternalStore } from "react";
 
+import { useLocalStorage } from "../../hooks/useLocalStorage";
+import { cn } from "../../lib/utils";
 import { formatBytes } from "../../lib/formatBytes";
 import { environmentHostPressureAtom, environmentPresentations } from "../../state/presentation";
 import { serverEnvironment } from "../../state/server";
@@ -13,8 +17,14 @@ import {
   percentOf,
   summarizeHostStorage,
 } from "./ThreadDetailsMachineLoad.logic";
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../ui/collapsible";
+import { ThreadDetailsControl } from "./ThreadDetailsControl";
+import {
+  THREAD_DETAILS_PANEL_CHEVRON_CLASS,
+  THREAD_DETAILS_PANEL_ICON_CLASS,
+} from "./threadDetailsPanelStyles";
 import { ThreadDetailsSection } from "./ThreadDetailsSection";
-import { UsageRow, type UsageTone } from "./ThreadDetailsUsage";
+import { limitValueColor, UsageRow, type UsageTone } from "./ThreadDetailsUsage";
 
 const IDLE_HOST_RESOURCES_ATOM = Atom.make(
   AsyncResult.initial<HostResourcesSnapshot, never>(),
@@ -146,6 +156,11 @@ export function ThreadDetailsMachineLoad({
   readonly environmentId: EnvironmentId;
 }) {
   const gt = useGT();
+  const [open, setOpen] = useLocalStorage(
+    "j3code:thread-details:machine-load-open",
+    false,
+    Schema.Boolean,
+  );
   const hiddenThread = use(HiddenThreadContext);
   const documentVisible = useSyncExternalStore(
     subscribeDocumentVisibility,
@@ -177,86 +192,119 @@ export function ThreadDetailsMachineLoad({
   const cpuTone = toneOf(pressure?.cpu);
   const ioTone = toneOf(pressure?.io);
   const ioDetail = gt`Some tasks are waiting for disk reads or writes.`;
+  const memoryFill =
+    snapshot.totalMemoryBytes > 0 ? percentOf(usedMemory / snapshot.totalMemoryBytes) : null;
+  const cpuLabel = gt({ context: "machine load row label" })`CPU`;
+  const cpuFill = snapshot.cpuUtilization === null ? null : percentOf(snapshot.cpuUtilization);
   return (
     <ThreadDetailsSection
       headingId="thread-details-machine-load-heading"
       title={gt`Machine load`}
       showHeading={false}
-      data-thread-details-compact-rows
     >
-      <div className="grid grid-cols-[auto_minmax(1.5rem,1fr)_auto] gap-x-3 text-xs">
-        <UsageRow
-          label={gt({ context: "machine load row label" })`CPU`}
-          fill={snapshot.cpuUtilization === null ? null : percentOf(snapshot.cpuUtilization)}
-          tone={cpuTone}
-          muted
-          value={
-            snapshot.cpuUtilization === null
-              ? gt`Unavailable`
-              : `${percentOf(snapshot.cpuUtilization)}%`
-          }
-          tooltip={
-            <span className="text-foreground">
-              {cpuTone === null
-                ? gt`${plural(
-                    { count: snapshot.cpuCount },
-                    {
-                      one: part`${{ count: snapshot.cpuCount }} CPU`,
-                      other: part`${{ count: snapshot.cpuCount }} CPUs`,
-                    },
-                  )}`
-                : gt`Some tasks are waiting for a free CPU.`}
+      <Collapsible open={open} onOpenChange={setOpen} className="min-w-0">
+        <CollapsibleTrigger render={<ThreadDetailsControl />} className="group/load">
+          <CpuIcon className={THREAD_DETAILS_PANEL_ICON_CLASS} aria-hidden />
+          <span className="flex min-w-0 items-baseline gap-1.5">
+            <span className="truncate">{gt`Machine`}</span>
+            <span className="truncate text-xs font-normal text-muted-foreground group-aria-expanded/load:hidden">
+              {cpuLabel}
             </span>
-          }
-        />
-        <UsageRow
-          label={gt({ context: "machine load row label" })`Memory`}
-          fill={
-            snapshot.totalMemoryBytes > 0 ? percentOf(usedMemory / snapshot.totalMemoryBytes) : null
-          }
-          tone={toneOf(pressure?.memory)}
-          muted
-          value={`${formatBytes(usedMemory)} / ${formatBytes(snapshot.totalMemoryBytes)}`}
-          tooltip={
-            <span className="text-foreground">
-              {pressure?.memory === undefined || pressure.memory === "none"
-                ? gt`${{ available: formatBytes(snapshot.availableMemoryBytes) }} available`
-                : gt`Agents keep waiting while the system frees up memory.`}
-            </span>
-          }
-        />
-        {storage !== null ? (
-          <UsageRow
-            label={gt({ context: "machine load row label" })`Disk`}
-            fill={storage.primary.usedPercent}
-            tone={toneOf(pressure?.disk)}
-            muted
-            value={`${formatBytes(storage.primary.usedBytes)} / ${formatBytes(storage.primary.totalBytes)}`}
-            ariaValue={gt`${{ used: formatBytes(storage.primary.usedBytes) }} of ${{ total: formatBytes(storage.primary.totalBytes) }} used, ${{ free: formatBytes(storage.primary.freeBytes) }} free`}
-            tooltip={
-              <DiskTooltip
-                storage={storage}
-                diskPressure={pressure?.disk}
-                pressureFreeBytes={pressure?.diskFreeBytes}
+          </span>
+          <span className="ms-auto flex shrink-0 items-center gap-2">
+            {cpuFill === null ? null : (
+              <span
+                className={cn(
+                  "text-xs tabular-nums group-aria-expanded/load:hidden",
+                  limitValueColor(cpuTone),
+                )}
+              >
+                {cpuFill}%
+              </span>
+            )}
+            <ChevronDownIcon
+              aria-hidden
+              className={cn(
+                THREAD_DETAILS_PANEL_CHEVRON_CLASS,
+                "-rotate-90 transition-transform group-aria-expanded/load:rotate-0 motion-reduce:transition-none",
+              )}
+            />
+          </span>
+        </CollapsibleTrigger>
+        <CollapsiblePanel>
+          <div className="grid grid-cols-[auto_minmax(1.5rem,1fr)_auto] gap-x-3 text-xs">
+            <UsageRow
+              label={cpuLabel}
+              fill={cpuFill}
+              tone={cpuTone}
+              muted
+              value={
+                snapshot.cpuUtilization === null
+                  ? gt`Unavailable`
+                  : `${percentOf(snapshot.cpuUtilization)}%`
+              }
+              tooltip={
+                <span className="text-foreground">
+                  {cpuTone === null
+                    ? gt`${plural(
+                        { count: snapshot.cpuCount },
+                        {
+                          one: part`${{ count: snapshot.cpuCount }} CPU`,
+                          other: part`${{ count: snapshot.cpuCount }} CPUs`,
+                        },
+                      )}`
+                    : gt`Some tasks are waiting for a free CPU.`}
+                </span>
+              }
+            />
+            <UsageRow
+              label={gt({ context: "machine load row label" })`Memory`}
+              fill={memoryFill}
+              tone={toneOf(pressure?.memory)}
+              muted
+              value={`${formatBytes(usedMemory)} / ${formatBytes(snapshot.totalMemoryBytes)}`}
+              tooltip={
+                <span className="text-foreground">
+                  {pressure?.memory === undefined || pressure.memory === "none"
+                    ? gt`${{ available: formatBytes(snapshot.availableMemoryBytes) }} available`
+                    : gt`Agents keep waiting while the system frees up memory.`}
+                </span>
+              }
+            />
+            {storage !== null ? (
+              <UsageRow
+                label={gt({ context: "machine load row label" })`Disk`}
+                fill={storage.primary.usedPercent}
+                tone={toneOf(pressure?.disk)}
+                muted
+                value={`${formatBytes(storage.primary.usedBytes)} / ${formatBytes(storage.primary.totalBytes)}`}
+                ariaValue={gt`${{ used: formatBytes(storage.primary.usedBytes) }} of ${{ total: formatBytes(storage.primary.totalBytes) }} used, ${{ free: formatBytes(storage.primary.freeBytes) }} free`}
+                tooltip={
+                  <DiskTooltip
+                    storage={storage}
+                    diskPressure={pressure?.disk}
+                    pressureFreeBytes={pressure?.diskFreeBytes}
+                  />
+                }
               />
-            }
-          />
-        ) : null}
-        {ioTone !== null ? (
-          <UsageRow
-            label={gt({ context: "machine load row label" })`Disk I/O`}
-            fill={null}
-            tone={ioTone}
-            value={
-              ioTone === "error"
-                ? gt({ context: "disk I/O wait time" })`High wait time`
-                : gt({ context: "disk I/O wait time" })`Elevated wait time`
-            }
-            description={[ioDetail]}
-            tooltip={ioDetail}
-          />
-        ) : null}
-      </div>
+            ) : null}
+            {ioTone !== null ? (
+              <UsageRow
+                label={gt({ context: "machine load row label" })`Disk I/O`}
+                fill={null}
+                tone={ioTone}
+                value={
+                  ioTone === "error"
+                    ? gt({ context: "disk I/O wait time" })`High wait time`
+                    : gt({ context: "disk I/O wait time" })`Elevated wait time`
+                }
+                description={[ioDetail]}
+                tooltip={ioDetail}
+              />
+            ) : null}
+          </div>
+        </CollapsiblePanel>
+      </Collapsible>
     </ThreadDetailsSection>
   );
 }

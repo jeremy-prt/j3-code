@@ -19,12 +19,18 @@ import { usePortalContainer } from "../ui/portal-container";
 import { updateClientSettings } from "../../hooks/useSettings";
 import { cn } from "../../lib/utils";
 import { ThreadDetailsSection } from "./ThreadDetailsSection";
-import { THREAD_DETAILS_PANEL_LOCKED_ROW_CLASS } from "./threadDetailsPanelStyles";
+import {
+  THREAD_DETAILS_PANEL_DIVIDER_CLASS,
+  THREAD_DETAILS_PANEL_LOCKED_ROW_CLASS,
+} from "./threadDetailsPanelStyles";
 import {
   moveThreadDetailsBlock,
   THREAD_DETAILS_BLOCKS,
   type ThreadDetailsBlockId,
 } from "./threadDetailsItems";
+
+// J3 : l'ordre des blocs est fixe. Le glisser-déposer de T3 reste en place, sans poignée.
+const BLOCKS_REORDERABLE: boolean = false;
 
 type Block = (typeof THREAD_DETAILS_BLOCKS)[number];
 
@@ -154,11 +160,13 @@ export function ThreadDetailsBlocks(props: {
                 data-thread-details-block-id={block.id}
                 className="group/block relative has-[>div:last-child:empty]:hidden has-[>button[data-dragging]]:opacity-40"
               >
-                <BlockGrip
-                  block={block}
-                  inset={group === null ? "section" : "row"}
-                  disabled={hiddenWhileDragging.has(block.id)}
-                />
+                {BLOCKS_REORDERABLE ? (
+                  <BlockGrip
+                    block={block}
+                    inset={group === null ? "section" : "row"}
+                    disabled={hiddenWhileDragging.has(block.id)}
+                  />
+                ) : null}
                 <div data-thread-details-block>{props.blocks[block.id]}</div>
               </div>
             ));
@@ -175,7 +183,10 @@ export function ThreadDetailsBlocks(props: {
                 className={cn(
                   "not-has-[[data-thread-details-block]:not(:empty)]:hidden",
                   (group !== "versionControl" || props.density === "full") &&
-                    "border-border/65 [[data-thread-details-unit]:has([data-thread-details-block]:not(:empty))~&]:border-t",
+                    cn(
+                      THREAD_DETAILS_PANEL_DIVIDER_CLASS,
+                      "[[data-thread-details-unit]:has([data-thread-details-block]:not(:empty))~&]:before:block",
+                    ),
                 )}
               >
                 {group === null ? (

@@ -1,6 +1,7 @@
 import type { ComponentProps, ReactNode } from "react";
 
 import { cn } from "../../lib/utils";
+import { THREAD_DETAILS_PANEL_DIVIDER_CLASS } from "./threadDetailsPanelStyles";
 
 export function ThreadDetailsSection({
   headingId,
@@ -26,7 +27,8 @@ export function ThreadDetailsSection({
       // collapses, and a divider only follows a section that has content.
       className={cn(
         "px-2 pt-2 pb-2.5 has-[>div:last-child:empty]:hidden",
-        separated && "border-border/65 [section:not(:has(>div:last-child:empty))~&]:border-t",
+        separated && THREAD_DETAILS_PANEL_DIVIDER_CLASS,
+        separated && "[section:not(:has(>div:last-child:empty))~&]:before:block",
       )}
     >
       <div

@@ -27,6 +27,7 @@ import {
   SnapShotContentsButton,
   snapShotAccessibilityDetails,
 } from "./SnapShotAttachmentDetails";
+import { createImageFlight, thumbnailAt } from "../j3/imageFlight";
 import { ZoomableImage, type ZoomableImageHandle } from "./ZoomableImage";
 import {
   type EditedImage,
@@ -45,6 +46,7 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 interface ExpandedImageDialogProps {
   preview: ExpandedImagePreview;
+  thumbnail?: HTMLImageElement | null | undefined;
   onClose: () => void;
   onAttachFile?: AttachPreviewFile | undefined;
 }
@@ -130,6 +132,7 @@ function ExpandedVideo({ item }: { readonly item: ExpandedImageItem }) {
 
 export const ExpandedImageDialog = memo(function ExpandedImageDialog({
   preview,
+  thumbnail,
   onClose,
   onAttachFile,
 }: ExpandedImageDialogProps) {
@@ -154,10 +157,15 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
   // The host unmounts the dialog outright, so Base UI never runs finalFocus. Without
   // this, focus stays on the removed dialog, and the composer that owned the opener
   // reads that as a blur and rests. Preserve mouse focus when Escape closes it.
-  const close = () => {
+  const finishClose = () => {
     flushSync(onClose);
     const { target, focusVisible } = returnFocus;
     if (target?.isConnected) target.focus({ preventScroll: true, focusVisible });
+  };
+  const [flight] = useState(() => (thumbnail ? createImageFlight(thumbnail) : null));
+  const close = () => {
+    if (flight && imageOffset === 0) flight.leave(finishClose);
+    else finishClose();
   };
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   // Only a press that starts and ends on the empty area closes; a drag across it does not.
@@ -285,6 +293,7 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
         mediaControlsPlacement="inside"
         showCloseButton={false}
         bottomStickOnMobile={false}
+        data-image-flight={flight ? "" : undefined}
         className="row-start-1 h-full max-h-[92vh] w-[92vw] max-w-[92vw] items-center justify-center overflow-visible [--media-width:92vw] [--media-height:min(calc((100vh-var(--native-titlebar-height,0px))*0.86),calc(100vh-var(--native-titlebar-height,0px)-160px))] sm:[--media-width:calc(92vw-96px)]"
         onKeyDown={onKeyDown}
         initialFocus={closeButtonRef}
@@ -323,6 +332,7 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
             type="button"
             size="icon"
             variant="media-navigation"
+            data-media-chrome=""
             className="left-0 top-auto bottom-0 translate-y-0 sm:top-1/2 sm:bottom-auto sm:-translate-y-1/2"
             aria-label={gt`Previous media`}
             disabled={editing && editStatus.dirty}
@@ -334,18 +344,17 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
         <MediaActions source={actionsSource} showTooltip={false}>
           <div className="relative isolate z-10 flex max-h-full max-w-[var(--media-width)] flex-col items-center">
             <div
+              data-media-chrome=""
               className={cn(
                 "mb-2 flex w-full min-w-[min(14rem,var(--media-width))] items-center gap-2 contain-inline-size",
                 editing && "invisible",
               )}
             >
-              <span
-                className="me-auto truncate text-sm font-medium text-white/90"
-                aria-live="polite"
-                aria-atomic="true"
-              >
+              <span className="sr-only" aria-live="polite" aria-atomic="true">
                 {item.name}
-                {imageCount > 1 ? ` (${index + 1}/${imageCount})` : ""}
+              </span>
+              <span className="me-auto text-sm font-medium text-white/90 tabular-nums">
+                {imageCount > 1 ? `${index + 1}/${imageCount}` : null}
               </span>
               {accessibilityDetails && item.source ? (
                 <SharedTooltipTrigger
@@ -435,6 +444,7 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
                 src={item.src}
                 name={item.name}
                 mimeType={itemMimeType(item)}
+                onFitted={flight && imageOffset === 0 ? flight.arrive : undefined}
                 onError={() => {
                   setFailedImageSrc(item.src);
                   setEditing(false);
@@ -462,6 +472,7 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
             type="button"
             size="icon"
             variant="media-navigation"
+            data-media-chrome=""
             className="right-0 top-auto bottom-0 translate-y-0 sm:top-1/2 sm:bottom-auto sm:-translate-y-1/2"
             aria-label={gt`Next media`}
             disabled={editing && editStatus.dirty}
@@ -479,6 +490,7 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
 type ExpandedImagePreviewState = {
   readonly threadKey: string;
   readonly preview: ExpandedImagePreview;
+  readonly thumbnail: HTMLImageElement | null;
   readonly fromTimeline: boolean;
 } | null;
 
@@ -504,7 +516,9 @@ export function openExpandedImagePreview(
   preview: ExpandedImagePreview,
   fromTimeline = false,
 ): void {
-  setExpandedImagePreview({ threadKey, preview, fromTimeline });
+  // Une image du fil s'ouvre parfois après un chargement : le clic est alors passé, le focus reste.
+  const thumbnail = thumbnailAt(window.event?.target) ?? thumbnailAt(document.activeElement);
+  setExpandedImagePreview({ threadKey, preview, thumbnail, fromTimeline });
 }
 
 function closeExpandedImagePreview(): void {
@@ -526,11 +540,12 @@ export function ExpandedImageDialogHost({
 }) {
   const state = useAtomValue(expandedImagePreviewAtom);
   if (state?.threadKey !== threadKey) return null;
-  const { preview, fromTimeline } = state;
+  const { preview, thumbnail, fromTimeline } = state;
   return (
     <ExpandedImageDialog
       key={expandedImageKey(preview)}
       preview={preview}
+      thumbnail={thumbnail}
       onClose={closeExpandedImagePreview}
       onAttachFile={fromTimeline ? onAttachFile : undefined}
     />

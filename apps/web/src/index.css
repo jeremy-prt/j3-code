@@ -683,7 +683,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
       100% 100%;
     background-repeat: no-repeat;
     background-clip: text;
-    animation: live-tool-shine 2.2s steps(30) infinite;
+    animation: live-tool-shine 2.2s linear infinite;
     animation-play-state: var(--visible-animation-state, paused);
   }
 }
@@ -742,7 +742,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     transparent 100%
   );
   mask-repeat: no-repeat;
-  animation: live-activity-focus 2.2s steps(30) infinite;
+  animation: live-activity-focus 2.2s linear infinite;
   animation-play-state: var(--visible-animation-state, paused);
   will-change: var(--visible-animation-will-change, auto);
 
@@ -755,7 +755,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
 
 @utility live-activity-focus-counter {
   width: 100%;
-  animation: live-activity-focus-counter 2.2s steps(30) infinite;
+  animation: live-activity-focus-counter 2.2s linear infinite;
   animation-play-state: var(--visible-animation-state, paused);
   will-change: var(--visible-animation-will-change, auto);
 
@@ -2940,6 +2940,9 @@ code {
     }
     & [data-chat-composer-body] .text-placeholder {
       padding-block: calc((2.25rem - 1lh) / 2);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
     & [data-chat-composer-footer],
     & [data-chat-composer-actions="right"] {
@@ -2971,6 +2974,24 @@ code {
         font-weight: 400;
         height: 1.625rem;
       }
+    }
+  }
+  /* Several lines or attachments: the text takes the full width, above the buttons. */
+  [data-simple-composer="stacked"] {
+    & [data-chat-composer-body] {
+      grid-area: 1 / 1 / auto / -1;
+      padding: 0.375rem 0.625rem 0.125rem;
+    }
+    & [data-chat-composer-footer] > .me-2 {
+      grid-area: 2 / 1;
+      /* The glyph's left edge, not its button's, lines up with the text. */
+      margin-inline-start: 0.1875rem;
+    }
+    & [data-composer-submit-actions] {
+      grid-area: 2 / 3;
+    }
+    & [data-chat-composer-footer-controls] {
+      grid-area: 3 / 1 / auto / -1;
     }
   }
 }

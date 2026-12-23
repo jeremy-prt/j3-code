@@ -1,6 +1,7 @@
 {
   "language": "fr",
   "usageLimitsShowUsed": true,
+  "panelAnimationDurationMs": 0,
   "boringSidebarEnabled": true,
   "boringSidebarMultilineRows": false,
   "sidebarProjectGroupingMode": "repository",

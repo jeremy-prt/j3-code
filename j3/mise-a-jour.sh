@@ -86,7 +86,7 @@ Fais git add des fichiers réglés, vérifie avec node j3/verifier.mjs, et ne co
     [[ -z "$(git diff --name-only --diff-filter=U)" ]] || echec "Claude n'a pas pu régler tous les conflits"
     ! git grep -nE '^(<<<<<<<|>>>>>>>) ' -- apps packages j3 >/dev/null || echec "il reste des marques de conflit"
   fi
-  local attendues; attendues="$(git show j3:j3/A-GARDER.md | grep -cE '^\| .+ \| `.+` \| `.+` \|$')"
+  local attendues; attendues="$(git show j3:j3/A-GARDER.md | grep -c '^| .*`.*`')"
   echo "$tag" > j3/BASE
 
   suivre en-cours "dépendances"
@@ -100,7 +100,7 @@ Lis le journal $journal et j3/A-GARDER.md. Corrige la cause avec le plus petit c
 Ne désactive aucun test, ne retire aucune ligne de j3/A-GARDER.md, ne committe pas. Vérifie avec node j3/verifier.mjs et pnpm --filter @t3tools/web build."
     verifier >"$journal" 2>&1 || echec "la nouvelle version ne se fabrique pas, détail dans ~/Library/Caches/j3-code/verification.log"
   fi
-  (( $(grep -cE '^\| .+ \| `.+` \| `.+` \|$' j3/A-GARDER.md) >= attendues )) || echec "une modif à garder a disparu de la liste"
+  (( $(grep -c '^| .*`.*`' j3/A-GARDER.md) >= attendues )) || echec "une modif à garder a disparu de la liste"
 
   suivre en-cours "fabrication de l'app"
   J3_DEPOT_FINAL="$J3_DEPOT" j3/fabriquer-app.sh "$tag" "$prete" || echec "fabrication de l'app"

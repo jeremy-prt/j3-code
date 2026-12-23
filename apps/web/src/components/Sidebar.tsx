@@ -3754,13 +3754,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     scopeGroups.length,
     projectGroups.length,
   );
+  // Un seul projet affiché : le bouton du haut crée dedans, celui de la ligne du projet ferait doublon.
+  const singleScopedProject = scopedProjectGroups.length === 1;
   const handleNewThreadClick = (event?: ReactMouseEvent) => {
     const scopedProjectRef = resolveScopedNewThreadProjectRef({
       shiftKey: event?.shiftKey ?? false,
       scopedProjectGroups:
         hasEnvironmentFilter && scopeGroups.length === 1
           ? scopeGroups
-          : boringSidebarEnabled
+          : boringSidebarEnabled && !singleScopedProject
             ? []
             : scopedProjectGroups,
       viewed,
@@ -3845,7 +3847,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               newThreadDisabled={projects.length === 0}
               newThreadShortcutLabel={newThreadShortcutLabel}
               newThreadInProjectShortcutLabel={newThreadInProjectShortcutLabel}
-              showNewThreadInProjectHint={!canReuseCurrentProject}
+              showNewThreadInProjectHint={!canReuseCurrentProject && !singleScopedProject}
               searchInputRef={threadSearchInputRef}
               searchQuery={threadSearchQuery}
               onSearchQueryChange={changeThreadSearch}
@@ -4371,7 +4373,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                               draggedProject={draggedProject}
                               onDropProject={dropProject}
                               onToggle={toggleProjectFolder}
-                              onNewThread={startThreadInProjectFolder}
+                              onNewThread={
+                                singleScopedProject ? undefined : startThreadInProjectFolder
+                              }
                               onContextMenu={handleProjectFolderContextMenu}
                             />,
                           );

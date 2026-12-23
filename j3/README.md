@@ -17,12 +17,14 @@ La branche `j3` est T3 Code à la version écrite dans `BASE`, plus l'interface 
 
 ## Mettre à jour
 
-L'app vérifie s'il existe une nouvelle version stable de T3 Code et affiche une notification dans la barre latérale.
+L'app vérifie s'il existe une nouvelle version stable de T3 Code et affiche une notification en haut à droite.
 
 1. **Appliquer** lance `mise-a-jour.sh preparer` : fusion dans une copie de travail, conflits réglés par Claude à partir de `A-GARDER.md`, fabrication, tests. L'app reste utilisable.
 2. **Redémarrer** ferme l'app, installe la nouvelle version, la rouvre et envoie la branche sur GitHub.
 
-En cas d'échec, ni le dépôt ni l'app ne changent. Journal : `~/.j3-code/maj.log`. L'app précédente reste dans `~/Library/Caches/j3-code/precedente`.
+En cas d'échec, ni le dépôt ni l'app ne changent. Journal : `~/.j3-code/maj.log`. L'app précédente reste dans `~/Library/Caches/j3-code/precedente` : la renommer en `J3 Code.app` pour la remettre.
+
+L'app est signée avec un certificat créé sur ce Mac (`~/.j3-code/signature.keychain-db`). Le garder : le recréer ferait redemander les autorisations de macOS.
 
 ## Désinstaller
 

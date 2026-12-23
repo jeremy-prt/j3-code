@@ -16,17 +16,44 @@ installer_dependances() {
   pnpm install --filter . --filter "@t3tools/web..." --filter "@t3tools/oxlint-plugin-t3code..." "$@"
 }
 
-# Remplace l'app installée. La précédente est gardée dans le cache.
+# Remplace l'app installée. La précédente est gardée sans « .app », pour que macOS n'en voie qu'une.
 poser_app() {
   local source="$1" precedente="$J3_CACHE/precedente"
   mkdir -p "$precedente" "$(dirname "$J3_APP")"
   if [[ -e "$J3_APP" ]]; then
-    rm -rf "${precedente:?}/J3 Code.app"
-    mv "$J3_APP" "$precedente/J3 Code.app"
+    rm -rf "${precedente:?}/J3 Code"
+    mv "$J3_APP" "$precedente/J3 Code"
   fi
   if ! ditto "$source" "$J3_APP"; then
-    [[ ! -e "$J3_APP" ]] || mv "$J3_APP" "$J3_CACHE/copie-ratee-$(date +%s).app"
-    [[ ! -e "$precedente/J3 Code.app" ]] || mv "$precedente/J3 Code.app" "$J3_APP"
+    [[ ! -e "$J3_APP" ]] || rm -rf "${J3_APP:?}"
+    [[ ! -e "$precedente/J3 Code" ]] || mv "$precedente/J3 Code" "$J3_APP"
     return 1
   fi
+}
+
+# Signature propre à ce Mac et stable d'une version à l'autre : avec une signature jetable, macOS
+# redemanderait le mot de passe du trousseau à chaque mise à jour. Trousseau à part, donc aucune question.
+signer_app() {
+  local trousseau="$J3_DONNEES/signature.keychain-db" passe=j3-code tmp identite
+  if [[ ! -f "$trousseau" ]]; then
+    tmp="$(mktemp -d "${TMPDIR:-/tmp}/j3-signature.XXXXXX")"
+    mkdir -p "$J3_DONNEES"
+    printf '%s\n' '[req]' 'distinguished_name=dn' 'x509_extensions=v3' 'prompt=no' '[dn]' 'CN=J3 Code Dev' \
+      '[v3]' 'basicConstraints=critical,CA:false' 'keyUsage=critical,digitalSignature' \
+      'extendedKeyUsage=critical,codeSigning' > "$tmp/conf"
+    /usr/bin/openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -config "$tmp/conf" \
+      -keyout "$tmp/cle.pem" -out "$tmp/cert.pem" 2>/dev/null
+    /usr/bin/openssl pkcs12 -export -name "J3 Code Dev" -inkey "$tmp/cle.pem" -in "$tmp/cert.pem" \
+      -out "$tmp/id.p12" -passout "pass:$passe"
+    security create-keychain -p "$passe" "$trousseau"
+    security unlock-keychain -p "$passe" "$trousseau"
+    security import "$tmp/id.p12" -k "$trousseau" -P "$passe" -T /usr/bin/codesign >/dev/null
+    security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$passe" "$trousseau" >/dev/null 2>&1
+    rm -rf "${tmp:?}"
+    chmod 600 "$trousseau"
+  fi
+  security unlock-keychain -p "$passe" "$trousseau"
+  identite="$(security find-identity -p codesigning "$trousseau" | awk '/J3 Code Dev/ { print $2; exit }')"
+  [[ -n "$identite" ]] || return 1
+  codesign --force --deep --keychain "$trousseau" --sign "$identite" "$1"
 }

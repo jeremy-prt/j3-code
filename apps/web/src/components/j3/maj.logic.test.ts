@@ -12,25 +12,24 @@ describe("maj.logic", () => {
   });
 
   it("ne montre rien quand l'app est à jour ou que GitHub ne répond pas", () => {
-    expect(vueMaj(null, null)).toBeNull();
-    expect(vueMaj(base, null)).toBeNull();
-    expect(vueMaj({ ...base, derniere: null }, null)).toBeNull();
+    expect(vueMaj(null)).toBeNull();
+    expect(vueMaj(base)).toBeNull();
+    expect(vueMaj({ ...base, derniere: null })).toBeNull();
   });
 
-  it("propose la nouvelle version, sauf si elle a été repoussée", () => {
+  it("propose la nouvelle version", () => {
     const etat = { ...base, derniere: "0.1.18" };
-    expect(vueMaj(etat, null)?.action?.commande).toBe("appliquer");
-    expect(vueMaj(etat, "disponible:0.1.18")).toBeNull();
+    expect(vueMaj(etat)?.action?.commande).toBe("appliquer");
   });
 
   it("suit la préparation, puis propose de redémarrer", () => {
     const etat = { ...base, derniere: "0.1.18", version: "0.1.18" };
-    expect(vueMaj({ ...etat, etat: "en-cours" }, null)?.action).toBeUndefined();
-    expect(vueMaj({ ...etat, etat: "pret" }, null)?.action?.commande).toBe("installer");
-    expect(vueMaj({ ...etat, etat: "echec", message: "x" }, null)?.genre).toBe("echec");
+    expect(vueMaj({ ...etat, etat: "en-cours" })?.action).toBeUndefined();
+    expect(vueMaj({ ...etat, etat: "pret" })?.action?.commande).toBe("installer");
+    expect(vueMaj({ ...etat, etat: "echec", message: "x" })?.genre).toBe("echec");
   });
 
   it("oublie l'état d'une version déjà installée", () => {
-    expect(vueMaj({ ...base, version: "0.1.17", etat: "echec" }, null)).toBeNull();
+    expect(vueMaj({ ...base, version: "0.1.17", etat: "echec" })).toBeNull();
   });
 });

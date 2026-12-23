@@ -19,7 +19,7 @@ Ajouter une ligne à chaque nouvelle modif d'interface. Le moteur de T3 n'est ja
 | Icônes Phosphor                                          | `apps/web/vite.config.ts`                                 | `t3-interface-icons`                  |
 | Images lues affichées dans la conversation               | `apps/web/src/components/chat/MessagesTimeline.logic.ts`  | `const hiddenWork =`                  |
 | Nom J3 Code dans la barre latérale                       | `apps/web/src/components/sidebar/SidebarChrome.tsx`       | `{"J3"}`                              |
-| Notification de mise à jour de T3                        | `apps/web/src/components/sidebar/SidebarChrome.tsx`       | `<MajPill />`                         |
+| Notification de mise à jour de T3, en toast              | `apps/web/src/routes/__root.tsx`                          | `<MajToast />`                        |
 | Pas d'écran de connexion T3 Connect au premier lancement | `apps/web/src/routes/welcome.tsx`                         | `<DesktopSignInStep enabled={false}>` |
 | Pas de demande d'étoile GitHub                           | `apps/web/src/components/chat/useComposerSend.ts`         | `J3: no GitHub star prompt`           |
 | Icônes J3 au démarrage et dans les favoris               | `apps/web/index.html`                                     | `src="/apple-touch-icon.png"`         |

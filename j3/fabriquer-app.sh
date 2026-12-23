@@ -36,6 +36,11 @@ ecrire() { /usr/libexec/PlistBuddy -c "Set :$2 $3" "$1"; }
 npx -y @electron/asar@4 extract "$res/app.asar" "$res/app"
 rm -rf "${res:?}/app.asar" "${res:?}/app.asar.unpacked" "${res:?}/app-update.yml"
 node "$ici/patch-desktop.mjs" "$res/app/apps/desktop/dist-electron" "${J3_DEPOT_FINAL:-$J3_DEPOT}"
+# Nom interne : il donne à J3 Code sa propre entrée dans le trousseau, séparée de celle de T3 Code.
+node -e '
+  const fs = require("node:fs"), f = process.argv[1], p = JSON.parse(fs.readFileSync(f, "utf8"));
+  fs.writeFileSync(f, JSON.stringify({ ...p, productName: "J3 Code" }, null, 2));
+' "$res/app/package.json"
 rm -rf "${res:?}/app/apps/server/dist/client"
 cp -R "$client" "$res/app/apps/server/dist/client"
 cp "$ici/icone/j3.icns" "$res/icon.icns"
@@ -62,7 +67,7 @@ ecrire "$plist" CFBundleIdentifier dev.jeremy-prt.j3code
 /usr/libexec/PlistBuddy -c "Delete :ElectronAsarIntegrity" "$plist" 2>/dev/null || true
 
 xattr -cr "$app"
-codesign --force --deep --sign - "$app" 2>/dev/null
+signer_app "$app" 2>/dev/null || { echo "signature impossible" >&2; exit 1; }
 codesign --verify --deep "$app"
 obtenue="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$plist")"
 [[ "$obtenue" == "$version" ]] || { echo "version $obtenue au lieu de $version" >&2; exit 1; }

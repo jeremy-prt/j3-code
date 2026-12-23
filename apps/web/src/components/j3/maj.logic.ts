@@ -9,6 +9,7 @@ export type EtatMaj = {
 export type VueMaj = {
   cle: string;
   genre: "disponible" | "en-cours" | "pret" | "echec";
+  titre: string;
   texte: string;
   action?: { libelle: string; commande: "appliquer" | "installer" };
 };
@@ -22,12 +23,7 @@ export function plusRecente(a: string, b: string): boolean {
   return false;
 }
 
-export function vueMaj(etat: EtatMaj | null, masquee: string | null): VueMaj | null {
-  const vue = vueBrute(etat);
-  return vue && vue.cle === masquee ? null : vue;
-}
-
-function vueBrute(e: EtatMaj | null): VueMaj | null {
+export function vueMaj(e: EtatMaj | null): VueMaj | null {
   if (!e) return null;
   // Un état laissé par une version déjà installée ne concerne plus personne.
   const utile = e.version !== undefined && plusRecente(e.version, e.installee);
@@ -35,14 +31,16 @@ function vueBrute(e: EtatMaj | null): VueMaj | null {
     return {
       cle: `en-cours:${e.version}`,
       genre: "en-cours",
-      texte: `Mise à jour ${e.version} : ${e.message ?? "préparation"}`,
+      titre: `Mise à jour vers ${e.version}`,
+      texte: `En cours : ${e.message ?? "préparation"}. Tu peux continuer à travailler.`,
     };
   }
   if (utile && e.etat === "pret") {
     return {
       cle: `pret:${e.version}`,
       genre: "pret",
-      texte: `J3 Code ${e.version} est prêt, avec tes modifs.`,
+      titre: `J3 Code ${e.version} est prêt`,
+      texte: "Tes modifs sont gardées. Redémarre pour l'installer.",
       action: { libelle: "Redémarrer", commande: "installer" },
     };
   }
@@ -50,7 +48,8 @@ function vueBrute(e: EtatMaj | null): VueMaj | null {
     return {
       cle: `echec:${e.version}:${e.message ?? ""}`,
       genre: "echec",
-      texte: `Mise à jour ${e.version} ratée : ${e.message ?? "erreur inconnue"}. Ton app n'a pas changé.`,
+      titre: `Mise à jour vers ${e.version} ratée`,
+      texte: `Cause : ${e.message ?? "erreur inconnue"}. Ton app n'a pas changé.`,
       action: { libelle: "Réessayer", commande: "appliquer" },
     };
   }
@@ -58,7 +57,8 @@ function vueBrute(e: EtatMaj | null): VueMaj | null {
     return {
       cle: `disponible:${e.derniere}`,
       genre: "disponible",
-      texte: `T3 Code ${e.derniere} est sorti. L'appliquer à J3 Code ?`,
+      titre: `T3 Code ${e.derniere} est sorti`,
+      texte: "Appliquer la mise à jour à J3 Code ? Tes modifs sont gardées.",
       action: { libelle: "Appliquer", commande: "appliquer" },
     };
   }

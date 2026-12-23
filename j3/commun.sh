@@ -2,7 +2,7 @@
 J3_DEPOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 J3_APP="${J3_APP:-/Applications/J3 Code.app}"
 J3_DONNEES="${J3_DONNEES:-$HOME/.j3-code}"
-J3_CACHE="$HOME/Library/Caches/j3-code"
+J3_CACHE="${J3_CACHE:-$HOME/Library/Caches/j3-code}"
 
 # Lancé depuis l'app, le PATH est réduit au système : on retrouve node, pnpm et claude ici.
 nvm_bin="$(ls -d "$HOME"/.nvm/versions/node/v*/bin 2>/dev/null | sort -V | tail -1 || true)"

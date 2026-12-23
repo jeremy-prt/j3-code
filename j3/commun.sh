@@ -29,7 +29,8 @@ poser_app() {
     [[ ! -e "$precedente/J3 Code" ]] || mv "$precedente/J3 Code" "$J3_APP"
     return 1
   fi
-  # Le Dock garde l'ancien logo en mémoire tant qu'on ne le relance pas.
+  # L'app garde la date du zip de T3 : sans touch ni relance du Dock, l'ancien logo reste affiché.
+  touch "$J3_APP"
   local icone=Contents/Resources/icon.icns
   cmp -s "$J3_APP/$icone" "$precedente/J3 Code/$icone" || killall Dock 2>/dev/null || true
 }

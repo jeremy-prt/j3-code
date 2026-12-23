@@ -58,7 +58,7 @@ preparer() {
 
   cd "$J3_DEPOT"
   [[ "$(git branch --show-current)" == j3 ]] || echec "le dossier j3-code n'est pas sur la branche j3"
-  [[ -z "$(git status --porcelain --untracked-files=no)" ]] || echec "des modifs ne sont pas enregistrées (commit) dans le dossier j3-code"
+  [[ -z "$(git status --porcelain --untracked-files=no)" ]] || echec "changements non commités dans le dossier j3-code"
   base="$(cat j3/BASE)"
   git fetch -q upstream "refs/tags/$tag:refs/tags/$tag" || echec "impossible de récupérer T3 $version"
   if [[ -e "$chantier" ]]; then git worktree remove --force "$chantier"; fi
@@ -66,7 +66,7 @@ preparer() {
   git worktree add -q --detach "$chantier" j3
   cd "$chantier"
 
-  suivre en-cours "fusion avec tes modifs"
+  suivre en-cours "fusion du code"
   if ! git merge -q --no-ff --no-commit "$tag"; then
     if git diff --name-only --diff-filter=U | grep -qx pnpm-lock.yaml; then
       git checkout -q --theirs pnpm-lock.yaml && git add pnpm-lock.yaml
@@ -76,7 +76,7 @@ preparer() {
       git checkout -q --ours -- "$image" && git add -- "$image"
     done
     if [[ -n "$(git diff --name-only --diff-filter=U)" ]]; then
-      suivre en-cours "Claude règle les conflits"
+      suivre en-cours "résolution des conflits"
       demander_a_claude "Tu es dans $chantier, au milieu d'une fusion git de T3 Code $tag dans la branche j3 de J3 Code. \
 Règle chaque conflit en gardant à la fois les nouveautés de T3 et les modifs de J3 Code. \
 Lis d'abord j3/A-GARDER.md : tout ce qui y figure doit survivre. Si T3 a déplacé ou réécrit un composant, reporte la modif au nouvel endroit \
@@ -94,13 +94,13 @@ Fais git add des fichiers réglés, vérifie avec node j3/verifier.mjs, et ne co
 
   suivre en-cours "fabrication et tests"
   if ! verifier >"$journal" 2>&1; then
-    suivre en-cours "Claude corrige la fabrication"
+    suivre en-cours "correction de la fabrication"
     demander_a_claude "Tu es dans $chantier : J3 Code vient de passer de T3 Code $base à $tag, et le contrôle échoue. \
 Lis le journal $journal et j3/A-GARDER.md. Corrige la cause avec le plus petit changement qui garde les nouveautés de T3 et toutes les modifs de J3 Code. \
 Ne désactive aucun test, ne retire aucune ligne de j3/A-GARDER.md, ne committe pas. Vérifie avec node j3/verifier.mjs et pnpm --filter @t3tools/web build."
     verifier >"$journal" 2>&1 || echec "la nouvelle version ne se fabrique pas, détail dans ~/Library/Caches/j3-code/verification.log"
   fi
-  (( $(grep -c '^| .*`.*`' j3/A-GARDER.md) >= attendues )) || echec "une modif à garder a disparu de la liste"
+  (( $(grep -c '^| .*`.*`' j3/A-GARDER.md) >= attendues )) || echec "une personnalisation à garder a disparu de la liste"
 
   suivre en-cours "fabrication de l'app"
   J3_DEPOT_FINAL="$J3_DEPOT" j3/fabriquer-app.sh "$tag" "$prete" || echec "fabrication de l'app"
@@ -122,7 +122,7 @@ installer() {
   cd "$J3_DEPOT"
   if ! { [[ -z "$(git status --porcelain --untracked-files=no)" && "$(git branch --show-current)" == j3 ]] &&
     git merge -q --ff-only "$commit"; }; then
-    suivre echec "tu as fait des modifs entre-temps, relance pour les inclure"
+    suivre echec "le dossier j3-code a changé pendant la préparation"
     exit 1
   fi
   if ! poser_app "$prete/J3 Code.app"; then

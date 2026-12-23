@@ -31,16 +31,16 @@ export function vueMaj(e: EtatMaj | null): VueMaj | null {
     return {
       cle: `en-cours:${e.version}`,
       genre: "en-cours",
-      titre: `Mise à jour vers ${e.version}`,
-      texte: `En cours : ${e.message ?? "préparation"}. Tu peux continuer à travailler.`,
+      titre: `Mise à jour T3 Code ${e.version}`,
+      texte: `Application à J3 Code en cours : ${e.message ?? "préparation"}.`,
     };
   }
   if (utile && e.etat === "pret") {
     return {
       cle: `pret:${e.version}`,
       genre: "pret",
-      titre: `J3 Code ${e.version} est prêt`,
-      texte: "Tes modifs sont gardées. Redémarre pour l'installer.",
+      titre: `Mise à jour T3 Code ${e.version} prête`,
+      texte: "Redémarrer J3 Code pour terminer l'installation.",
       action: { libelle: "Redémarrer", commande: "installer" },
     };
   }
@@ -48,8 +48,8 @@ export function vueMaj(e: EtatMaj | null): VueMaj | null {
     return {
       cle: `echec:${e.version}:${e.message ?? ""}`,
       genre: "echec",
-      titre: `Mise à jour vers ${e.version} ratée`,
-      texte: `Cause : ${e.message ?? "erreur inconnue"}. Ton app n'a pas changé.`,
+      titre: `Échec de la mise à jour T3 Code ${e.version}`,
+      texte: `J3 Code reste en version ${e.installee}. Cause : ${e.message ?? "erreur inconnue"}.`,
       action: { libelle: "Réessayer", commande: "appliquer" },
     };
   }
@@ -57,8 +57,8 @@ export function vueMaj(e: EtatMaj | null): VueMaj | null {
     return {
       cle: `disponible:${e.derniere}`,
       genre: "disponible",
-      titre: `T3 Code ${e.derniere} est sorti`,
-      texte: "Appliquer la mise à jour à J3 Code ? Tes modifs sont gardées.",
+      titre: "Nouvelle version de T3 Code",
+      texte: `La version ${e.derniere} peut être appliquée à J3 Code.`,
       action: { libelle: "Appliquer", commande: "appliquer" },
     };
   }

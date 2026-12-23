@@ -38,11 +38,12 @@ export function MajToast() {
 }
 
 let toast: { id: string; cle: string } | null = null;
-// « Plus tard » vaut jusqu'au prochain lancement, ou jusqu'à ce que l'état change.
-const repoussees = new Set<string>();
+// Fermer vaut pour 24 h, ou jusqu'au prochain lancement ou changement d'état.
+const RAPPEL_MS = 24 * 60 * 60_000;
+const fermees = new Map<string, number>();
 
 function afficher(vue: VueMaj | null, setEtat: (etat: EtatMaj | null) => void) {
-  if (!vue || repoussees.has(vue.cle)) {
+  if (!vue || Date.now() - (fermees.get(vue.cle) ?? 0) < RAPPEL_MS) {
     if (toast) toastManager.close(toast.id);
     toast = null;
     return;
@@ -64,13 +65,6 @@ function afficher(vue: VueMaj | null, setEtat: (etat: EtatMaj | null) => void) {
       ...(genre === "disponible"
         ? { leadingIcon: <DownloadIcon aria-hidden className="size-4" /> }
         : {}),
-      ...(action
-        ? {
-            // oxlint-disable-next-line t3code/no-untranslated-copy -- J3 Code n'existe qu'en français
-            secondaryActionProps: { children: "Plus tard", onClick: () => fermer(cle) },
-            secondaryActionVariant: "ghost" as const,
-          }
-        : {}),
     },
   };
   if (toast) {
@@ -82,14 +76,9 @@ function afficher(vue: VueMaj | null, setEtat: (etat: EtatMaj | null) => void) {
     ...contenu,
     onClose: () => {
       if (toast?.id !== id) return;
-      repoussees.add(toast.cle);
+      fermees.set(toast.cle, Date.now());
       toast = null;
     },
   });
   if (id) toast = { id, cle };
-}
-
-function fermer(cle: string) {
-  repoussees.add(cle);
-  if (toast) toastManager.close(toast.id);
 }

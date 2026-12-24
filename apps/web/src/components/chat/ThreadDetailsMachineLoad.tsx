@@ -2,11 +2,9 @@ import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentId, HostPressureLevel, HostResourcesSnapshot } from "@t3tools/contracts";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { useGT, plural, part } from "gt-react";
-import * as Schema from "effect/Schema";
 import { ChevronDownIcon, CpuIcon } from "lucide-react";
 import { use, useState, useSyncExternalStore } from "react";
 
-import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { cn } from "../../lib/utils";
 import { formatBytes } from "../../lib/formatBytes";
 import { environmentHostPressureAtom, environmentPresentations } from "../../state/presentation";
@@ -22,6 +20,7 @@ import { ThreadDetailsControl } from "./ThreadDetailsControl";
 import {
   THREAD_DETAILS_PANEL_CHEVRON_CLASS,
   THREAD_DETAILS_PANEL_ICON_CLASS,
+  THREAD_DETAILS_PANEL_NESTED_CLASS,
 } from "./threadDetailsPanelStyles";
 import { ThreadDetailsSection } from "./ThreadDetailsSection";
 import { limitValueColor, UsageRow, type UsageTone } from "./ThreadDetailsUsage";
@@ -156,11 +155,7 @@ export function ThreadDetailsMachineLoad({
   readonly environmentId: EnvironmentId;
 }) {
   const gt = useGT();
-  const [open, setOpen] = useLocalStorage(
-    "j3code:thread-details:machine-load-open",
-    false,
-    Schema.Boolean,
-  );
+  const [open, setOpen] = useState(false);
   const hiddenThread = use(HiddenThreadContext);
   const documentVisible = useSyncExternalStore(
     subscribeDocumentVisibility,
@@ -233,8 +228,9 @@ export function ThreadDetailsMachineLoad({
           </span>
         </CollapsibleTrigger>
         <CollapsiblePanel>
-          <div className="grid grid-cols-[auto_minmax(1.5rem,1fr)_auto] gap-x-3 text-xs">
+          <div className={cn(THREAD_DETAILS_PANEL_NESTED_CLASS, "text-xs")}>
             <UsageRow
+              stacked
               label={cpuLabel}
               fill={cpuFill}
               tone={cpuTone}
@@ -259,6 +255,7 @@ export function ThreadDetailsMachineLoad({
               }
             />
             <UsageRow
+              stacked
               label={gt({ context: "machine load row label" })`Memory`}
               fill={memoryFill}
               tone={toneOf(pressure?.memory)}
@@ -274,6 +271,7 @@ export function ThreadDetailsMachineLoad({
             />
             {storage !== null ? (
               <UsageRow
+                stacked
                 label={gt({ context: "machine load row label" })`Disk`}
                 fill={storage.primary.usedPercent}
                 tone={toneOf(pressure?.disk)}
@@ -291,6 +289,7 @@ export function ThreadDetailsMachineLoad({
             ) : null}
             {ioTone !== null ? (
               <UsageRow
+                stacked
                 label={gt({ context: "machine load row label" })`Disk I/O`}
                 fill={null}
                 tone={ioTone}

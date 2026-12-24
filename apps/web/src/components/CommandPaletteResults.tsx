@@ -245,6 +245,12 @@ function CommandPaletteResultContent({
     )
   ) : null;
 
+  const titleText = (
+    <span className="truncate" dir={typeof title === "string" ? textDirection(title) : undefined}>
+      {title}
+    </span>
+  );
+
   return (
     <PickerRowContent
       variant="palette"
@@ -252,17 +258,15 @@ function CommandPaletteResultContent({
       title={
         <>
           {item.titleLeadingContent}
-          <span
-            className="truncate"
-            dir={typeof title === "string" ? textDirection(title) : undefined}
-          >
-            {title}
-          </span>
           {inlineDescription ? (
-            <span className="min-w-0 max-w-[45%] shrink-0 truncate text-muted-foreground/70 text-xs">
-              {inlineDescription}
+            // J3 : chacun prend sa largeur, et la place se partage seulement si les deux débordent.
+            <span className="grid min-w-0 grid-cols-[repeat(2,minmax(0,max-content))] items-center gap-x-1.5">
+              {titleText}
+              <span className="truncate text-muted-foreground/70 text-xs">{inlineDescription}</span>
             </span>
-          ) : null}
+          ) : (
+            titleText
+          )}
           {description ? <ThreadRowContext item={item} /> : null}
         </>
       }

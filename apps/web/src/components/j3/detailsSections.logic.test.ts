@@ -21,14 +21,14 @@ describe("sectionsDetails", () => {
 describe("deplacerBloc", () => {
   it("déplace une seule ligne dans sa section", () => {
     const order = deplacerBloc(DEFAUT, "machineLoad", "usage");
-    expect(order.slice(-3)).toEqual(["machineLoad", "usage", "context"]);
+    expect(order.slice(-3)).toEqual(["context", "machineLoad", "usage"]);
     expect(ids(order)).toEqual(ids(DEFAUT));
   });
 
   it("emmène toute la section quand la ligne est lâchée dans une autre", () => {
     const order = deplacerBloc(DEFAUT, "context", "openIn");
     expect(ids(order).slice(0, 2)).toEqual(["utilisation", "environnement"]);
-    expect(order.slice(0, 3)).toEqual(["usage", "context", "machineLoad"]);
+    expect(order.slice(0, 3)).toEqual(["context", "usage", "machineLoad"]);
   });
 
   it("revient à l'ordre par défaut, enregistré vide", () => {

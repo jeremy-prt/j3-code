@@ -19,12 +19,10 @@ import {
 import { formatDuration, limitsNotice } from "@t3tools/shared/usageLimitsCopy";
 import { Link } from "@tanstack/react-router";
 import { groupBy } from "effect/Array";
-import * as Schema from "effect/Schema";
 import { msg, part, plural, useGT, useMessages } from "gt-react";
 import { ChevronDownIcon, RotateCcwIcon, TrendingUpIcon } from "lucide-react";
 import { useRef, useState, type ReactNode, type RefObject } from "react";
 
-import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { useClientSettings, usePrimarySettings } from "../../hooks/useSettings";
 import { useNowMinute } from "../../hooks/useNowMinute";
 import { EMPTY_SERVER_PROVIDERS, serverEnvironment } from "../../state/server";
@@ -48,6 +46,8 @@ import { ThreadDetailsControl } from "./ThreadDetailsControl";
 import {
   THREAD_DETAILS_PANEL_CHEVRON_CLASS,
   THREAD_DETAILS_PANEL_GAUGE_ROW_CLASS,
+  THREAD_DETAILS_PANEL_NESTED_CLASS,
+  THREAD_DETAILS_PANEL_NESTED_ROW_CLASS,
 } from "./threadDetailsPanelStyles";
 import { ThreadDetailsSection } from "./ThreadDetailsSection";
 import {
@@ -56,13 +56,6 @@ import {
   resolveThreadDetailsLimits,
   resolveThreadHttpQuotas,
 } from "./ThreadDetailsUsage.logic";
-
-const LegacyCollapsedLimitGroups = Schema.Array(Schema.String);
-const isLegacyCollapsed = Schema.is(LegacyCollapsedLimitGroups);
-const CollapsedLimitGroups = Schema.Union([
-  LegacyCollapsedLimitGroups,
-  Schema.Record(Schema.String, Schema.Boolean),
-]);
 
 const PACE_LABEL: Record<LimitPace, string> = {
   ahead: msg("Ahead of pace"),
@@ -145,20 +138,8 @@ export function ThreadDetailsUsage({
     );
     return { key, group, limits, weeklyLimits };
   });
-  const [saved, setCollapsed] = useLocalStorage(
-    `t3code:thread-details:collapsed-limits:${JSON.stringify([environmentId, providerInstanceId])}`,
-    {},
-    CollapsedLimitGroups,
-  );
-  function collapsedGroups(value: typeof saved) {
-    if (!isLegacyCollapsed(value)) return value;
-    // The old array implicitly marked every other visible group as open.
-    return Object.fromEntries([
-      ...groups.map(({ key }) => [key, false] as const),
-      ...value.map((key) => [key, true] as const),
-    ]);
-  }
-  const collapsed = collapsedGroups(saved);
+  // J3 : replié à chaque ouverture, le résumé suffit.
+  const [ouverts, setOuverts] = useState<Readonly<Record<string, boolean>>>({});
   if (!resolved && quotas.length === 0) return null;
 
   return (
@@ -205,10 +186,8 @@ export function ThreadDetailsUsage({
           return (
             <Collapsible
               key={key}
-              open={!(collapsed[key] ?? Boolean(weekly))}
-              onOpenChange={(open) =>
-                setCollapsed((current) => ({ ...collapsedGroups(current), [key]: !open }))
-              }
+              open={ouverts[key] ?? false}
+              onOpenChange={(open) => setOuverts((current) => ({ ...current, [key]: open }))}
               className="col-span-3 min-w-0"
             >
               <CollapsibleTrigger render={<ThreadDetailsControl />} className="group/limits">
@@ -276,7 +255,7 @@ export function ThreadDetailsUsage({
                 </span>
               </CollapsibleTrigger>
               <CollapsiblePanel>
-                <div className="mx-px flex flex-wrap gap-x-3 gap-y-1 px-2.5 pt-0.5">
+                <div className={THREAD_DETAILS_PANEL_NESTED_CLASS}>
                   {limits.flatMap(({ key, reading }) => {
                     const { weeklyMembers } = reading;
                     const props = { anchor: limitsRef, now, showUsed, accountLabel };
@@ -535,7 +514,10 @@ function LimitRow({
               ...timing,
               ...(account ? [account] : []),
             ].join(". ")}
-            className="grid basis-full grid-cols-[minmax(0,1fr)_auto] items-center gap-y-1.5 rounded-md px-1.5 py-1.5 text-foreground/80 outline-none hover:bg-black/[0.035] hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:bg-black/[0.06] data-popup-open:bg-black/[0.035] dark:hover:bg-white/[0.08] dark:active:bg-white/[0.12] dark:data-popup-open:bg-white/[0.08]"
+            className={cn(
+              THREAD_DETAILS_PANEL_NESTED_ROW_CLASS,
+              "hover:bg-black/[0.035] hover:text-foreground active:bg-black/[0.06] data-popup-open:bg-black/[0.035] dark:hover:bg-white/[0.08] dark:active:bg-white/[0.12] dark:data-popup-open:bg-white/[0.08]",
+            )}
           />
         }
       >
@@ -621,18 +603,35 @@ function UsageBar({
   );
 }
 
-/** J3 : une petite jauge à la place d'une icône, qui se remplit comme le contexte. */
+/** J3 : un anneau qui se remplit comme le contexte : bleu, puis jaune et rouge près de la limite. */
 function ContextGauge({ fill, tone }: { readonly fill: number; readonly tone: UsageTone }) {
+  const ring = { cx: 8, cy: 8, r: 6, pathLength: 100 };
   return (
-    <span aria-hidden className="flex h-2.5 w-4 shrink-0 rounded-full bg-foreground/20 p-0.5">
-      <span
-        className={cn(
-          "rounded-full",
-          tone === "error" ? "bg-error" : tone === "warning" ? "bg-warning" : "bg-foreground/80",
-        )}
-        style={{ width: `max(${fill}%, 6px)` }}
-      />
-    </span>
+    <svg
+      aria-hidden
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={3}
+      className={cn(
+        "size-4 shrink-0 -rotate-90",
+        tone === "error"
+          ? "text-error"
+          : tone === "warning"
+            ? "text-warning"
+            : "text-info-foreground",
+      )}
+    >
+      <circle {...ring} className="text-foreground/20" />
+      {fill > 0 ? (
+        <circle
+          {...ring}
+          data-context-ring
+          strokeDasharray={`${fill} 100`}
+          className="transition-[stroke-dasharray] duration-300 motion-reduce:transition-none"
+        />
+      ) : null}
+    </svg>
   );
 }
 
@@ -648,6 +647,7 @@ export function UsageRow({
   tooltip,
   muted = false,
   gauge = false,
+  stacked = false,
   opensUsage = false,
 }: {
   readonly label: string;
@@ -664,6 +664,8 @@ export function UsageRow({
   readonly muted?: boolean;
   /** Shows the fill as an icon before the label instead of a bar. */
   readonly gauge?: boolean;
+  /** J3 : pose la barre sous le texte, comme les limites. */
+  readonly stacked?: boolean;
   readonly opensUsage?: boolean;
 }) {
   const gt = useGT();
@@ -671,8 +673,10 @@ export function UsageRow({
   const rowProps = {
     "aria-label": [gt`${{ label }}: ${{ value: ariaValue }}`, ...description].join(". "),
     className: cn(
-      "col-span-3 items-center rounded-lg px-2.5 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-      gauge ? THREAD_DETAILS_PANEL_GAUGE_ROW_CLASS : "grid h-6 grid-cols-subgrid",
+      stacked
+        ? THREAD_DETAILS_PANEL_NESTED_ROW_CLASS
+        : "col-span-3 items-center rounded-lg px-2.5 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+      gauge ? THREAD_DETAILS_PANEL_GAUGE_ROW_CLASS : !stacked && "grid h-6 grid-cols-subgrid",
       // J3 : seule une ligne qui ouvre quelque chose réagit au survol.
       opensUsage
         ? "group cursor-pointer hover:bg-black/[0.035] active:bg-black/[0.06] data-popup-open:bg-black/[0.035] dark:hover:bg-white/[0.08] dark:active:bg-white/[0.12] dark:data-popup-open:bg-white/[0.08]"
@@ -694,19 +698,21 @@ export function UsageRow({
         <span
           className={cn(
             "max-w-28 truncate group-hover:text-foreground",
-            gauge ? "font-medium text-foreground/80" : "text-muted-foreground",
+            gauge ? "font-medium text-foreground/80" : !stacked && "text-muted-foreground",
           )}
         >
           {label}
         </span>
         {fill !== null && !gauge ? (
-          <UsageBar fill={fill} tone={tone} tick={tick} muted={muted} />
+          <span className="order-last col-span-2 grid">
+            <UsageBar fill={fill} tone={tone} tick={tick} muted={muted} />
+          </span>
         ) : null}
         <span
           className={cn(
             // Text-only rows span the bar column so they never widen the shared value column.
             "text-end font-medium whitespace-nowrap tabular-nums",
-            fill === null && "col-span-2",
+            !stacked && !gauge && "col-span-2",
             gauge && "ms-auto text-xs",
             tone === "error"
               ? "text-error-foreground"
@@ -714,7 +720,9 @@ export function UsageRow({
                 ? "text-warning-foreground"
                 : fill === null
                   ? "text-muted-foreground"
-                  : "text-foreground/80",
+                  : stacked
+                    ? "text-foreground"
+                    : "text-foreground/80",
           )}
         >
           {value}

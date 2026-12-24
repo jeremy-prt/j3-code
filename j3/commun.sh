@@ -10,6 +10,14 @@ export PATH="${nvm_bin:+$nvm_bin:}$HOME/.local/bin:/opt/homebrew/bin:/usr/local/
 # Sans ça, Corepack attend un « y » que personne ne voit.
 export COREPACK_ENABLE_DOWNLOAD_PROMPT=0 CI=true
 
+# Un pnpm trop vieux ne sait pas basculer seul sur la version du projet : Corepack la fournit.
+corepack="$(command -v corepack || ls -d "$HOME"/.nvm/versions/node/v*/bin/corepack 2>/dev/null | sort -V | tail -1 || true)"
+if [[ -n "$corepack" ]]; then
+  mkdir -p "$J3_CACHE/outils"
+  [[ -x "$J3_CACHE/outils/pnpm" ]] || "$corepack" enable --install-directory "$J3_CACHE/outils" pnpm
+  export PATH="$J3_CACHE/outils:$PATH"
+fi
+
 app_ouverte() { pgrep -f "$J3_APP/Contents/MacOS/" >/dev/null; }
 
 installer_dependances() {

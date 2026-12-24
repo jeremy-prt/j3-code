@@ -1,19 +1,30 @@
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { useLayoutEffect, useRef } from "react";
-import {
-  DRAFT_HERO_TRANSITION_ANIMATION_ID,
-  DRAFT_HERO_TRANSITION_EASING,
-} from "./draftHeroTransition";
+import { DRAFT_HERO_TRANSITION_ANIMATION_ID } from "./draftHeroTransition";
+import { COURBE_ACCUEIL, noterDepartDeLAccueil } from "../j3/departAccueil";
 
-export const DUREE_ACCUEIL_MS = 380;
+/** Claude ne montre le panneau qu'une fois la saisie presque arrivée : avant, il la décale. */
+const DELAI_PANNEAU_MS = 130;
 
-/** « Nouvelle conversation » remonte tout l'écran : la zone de saisie part de sa place d'avant. */
-let derniereSaisie: { cadre: DOMRect; accueil: boolean; quand: number } | null = null;
-
-function saisieDeConversationQuittee(): DOMRect | null {
-  const derniere = derniereSaisie;
-  if (!derniere || derniere.accueil || performance.now() - derniere.quand > 500) return null;
-  return derniere.cadre;
+function retarderPanneau() {
+  const panneau = document.querySelector<HTMLElement>("[data-thread-details-panel=inline]");
+  if (!panneau) return;
+  panneau.animate([{ opacity: 0 }, { opacity: 1 }], {
+    duration: 90,
+    delay: DELAI_PANNEAU_MS,
+    easing: "ease-out",
+    fill: "backwards",
+  });
+  // Le thème dessine les deux cartes ici : la conversation garde sa largeur jusque-là.
+  const colonne = panneau.closest<HTMLElement>("[data-chat-column]");
+  colonne?.animate([{ right: "0px" }, { right: "0px" }], {
+    pseudoElement: "::before",
+    duration: DELAI_PANNEAU_MS,
+  });
+  colonne?.animate([{ opacity: 0 }, { opacity: 0 }], {
+    pseudoElement: "::after",
+    duration: DELAI_PANNEAU_MS,
+  });
 }
 
 /** Le titre d'accueil disparaît au même rendu que l'envoi : une copie s'efface à sa place. */
@@ -30,7 +41,7 @@ function effacerTitre(titre: { element: HTMLElement; cadre: DOMRect }) {
       { opacity: 1, transform: "none" },
       { opacity: 0, transform: "translateY(-6px)" },
     ],
-    { duration: 160, easing: "ease-in", fill: "forwards" },
+    { duration: 70, easing: "ease-in", fill: "forwards" },
   );
   const retirer = () => copie.remove();
   sortie.finished.then(retirer, retirer);
@@ -57,19 +68,15 @@ export function useDraftHeroLayoutTransition(
   useLayoutEffect(() => {
     const transitionGroup = transitionGroupRef.current;
     const nextComposerRect = composerAnchorRef.current?.getBoundingClientRect() ?? null;
-    const cadreQuitte =
-      previousStateRef.current === null && isDraftHeroState ? saisieDeConversationQuittee() : null;
-    const stateChanged =
-      previousStateRef.current === null
-        ? cadreQuitte !== null
-        : previousStateRef.current !== isDraftHeroState;
+    // Comme dans Claude, une nouvelle conversation s'ouvre avec la saisie déjà au centre.
+    const stateChanged = previousStateRef.current === true && !isDraftHeroState;
     const mobileComposerTransitionActive =
       typeof document !== "undefined" &&
       document.documentElement.dataset.mobileComposerRouteTransition === "true";
 
     animationRef.current?.cancel();
     animationRef.current = null;
-    const previousComposerRect = previousComposerRectRef.current ?? cadreQuitte;
+    const previousComposerRect = previousComposerRectRef.current;
     if (
       stateChanged &&
       animationsActive &&
@@ -82,6 +89,7 @@ export function useDraftHeroLayoutTransition(
       const translateX = previousComposerRect.left - nextComposerRect.left;
       const translateY = previousComposerRect.top - nextComposerRect.top;
       if (Math.abs(translateX) >= 0.5 || Math.abs(translateY) >= 0.5) {
+        noterDepartDeLAccueil(previousComposerRect.top);
         const animation = transitionGroup.animate(
           [
             { transform: `translate3d(${translateX}px, ${translateY}px, 0)` },
@@ -89,7 +97,7 @@ export function useDraftHeroLayoutTransition(
           ],
           {
             duration: animationDurationMs,
-            easing: DRAFT_HERO_TRANSITION_EASING,
+            easing: COURBE_ACCUEIL,
           },
         );
         animation.id = DRAFT_HERO_TRANSITION_ANIMATION_ID;
@@ -103,29 +111,12 @@ export function useDraftHeroLayoutTransition(
     }
     if (stateChanged && animationsActive && !isDraftHeroState && titreRef.current) {
       effacerTitre(titreRef.current);
-      // Sinon le panneau surgit d'un bloc et coupe la zone de saisie en plein mouvement.
-      document
-        .querySelector("[data-thread-details-panel]")
-        ?.animate([{ opacity: 0 }, { opacity: 1 }], {
-          duration: animationDurationMs,
-          easing: "ease-out",
-        });
+      retarderPanneau();
     }
     titreRef.current = null;
     previousStateRef.current = isDraftHeroState;
     previousComposerRectRef.current = nextComposerRect;
   }, [animationDurationMs, animationsActive, isDraftHeroState]);
-
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- keeps the composer position for the screen that replaces this one
-  useLayoutEffect(
-    () => () => {
-      const cadre = composerAnchorRef.current?.getBoundingClientRect();
-      derniereSaisie = cadre
-        ? { cadre, accueil: previousStateRef.current === true, quand: performance.now() }
-        : null;
-    },
-    [],
-  );
 
   return { transitionGroupRef, composerAnchorRef, captureComposerRect } as const;
 }

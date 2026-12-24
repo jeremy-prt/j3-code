@@ -1,4 +1,5 @@
 import { deplacementVisible } from "./mouvementFil.logic";
+import { DUREE_ACCUEIL_MS, COURBE_ACCUEIL, departDeLAccueil } from "./departAccueil";
 
 const COURBE = "cubic-bezier(0.22, 1, 0.36, 1)";
 const DUREE_GLISSE_MS = 260;
@@ -6,6 +7,7 @@ const DUREE_ENTREE_MS = 220;
 const DUREE_SORTIE_MS = 100;
 /** Une ligne nouvelle peut être montée un peu après être arrivée dans les données. */
 const DELAI_MONTAGE_MS = 1_000;
+const RECALAGE_MS = 300;
 
 interface Position {
   readonly element: HTMLElement;
@@ -17,6 +19,8 @@ interface Position {
   /** Depuis le bord gauche de la zone défilante : la copie qui s'efface sort de sa colonne. */
   readonly gauche: number;
   readonly largeur: number;
+  /** Ce qu'affiche un bloc interne : il survit au changement de ligne qui le porte. */
+  readonly contenu: string | undefined;
 }
 
 export interface EtatFil {
@@ -25,41 +29,63 @@ export interface EtatFil {
   readonly arrivees: ReadonlyMap<string, number>;
 }
 
+/** Suivies ici plutôt que lues dans le style : un élément retiré de la page n'en a plus. */
+const glisses = new WeakMap<HTMLElement, { animation: Animation; depuis: number }>();
+const fondus = new WeakMap<HTMLElement, { animation: Animation; depuis: number }>();
+
+function avancement(animation: Animation): number {
+  return animation.effect?.getComputedTiming().progress ?? 1;
+}
+
 function decalageEnCours(element: HTMLElement): number {
-  if (element.getAnimations().length === 0) return 0;
-  const { transform } = getComputedStyle(element);
-  return transform === "none" ? 0 : new DOMMatrixReadOnly(transform).m42;
+  const glisse = glisses.get(element);
+  return glisse ? glisse.depuis * (1 - avancement(glisse.animation)) : 0;
 }
 
-function glisser(element: HTMLElement, depuis: number, delay = 0) {
-  for (const animation of element.getAnimations()) {
-    if (animation.id === "fil-glisse") animation.cancel();
-  }
+function opaciteEnCours(element: HTMLElement): number {
+  const fondu = fondus.get(element);
+  return fondu ? fondu.depuis + (1 - fondu.depuis) * avancement(fondu.animation) : 1;
+}
+
+interface Rythme {
+  readonly duration: number;
+  readonly easing: string;
+  readonly delay?: number;
+}
+
+function glisser(
+  element: HTMLElement,
+  depuis: number,
+  rythme: Rythme = { duration: DUREE_GLISSE_MS, easing: COURBE },
+) {
+  glisses.get(element)?.animation.cancel();
+  glisses.delete(element);
   if (Math.abs(depuis) < 0.5) return;
-  element.animate([{ transform: `translateY(${depuis}px)` }, { transform: "none" }], {
-    id: "fil-glisse",
-    duration: DUREE_GLISSE_MS,
-    delay,
-    easing: COURBE,
-    fill: "backwards",
-  });
+  const animation = element.animate(
+    [{ transform: `translateY(${depuis}px)` }, { transform: "none" }],
+    { id: "fil-glisse", fill: "backwards", ...rythme },
+  );
+  glisses.set(element, { animation, depuis });
+  return animation;
 }
 
-function entrer(element: HTMLElement, delay: number) {
-  element.animate([{ opacity: 0 }, { opacity: 1 }], {
+function apparaitre(element: HTMLElement, delay: number, depuis = 0) {
+  fondus.get(element)?.animation.cancel();
+  fondus.delete(element);
+  if (depuis > 0.98) return;
+  const animation = element.animate([{ opacity: depuis }, { opacity: 1 }], {
     id: "fil-entre",
     duration: DUREE_ENTREE_MS,
     delay,
     easing: "ease-out",
     fill: "backwards",
   });
-  element.animate([{ transform: "translateY(6px)" }, { transform: "none" }], {
-    id: "fil-glisse",
-    duration: DUREE_ENTREE_MS,
-    delay,
-    easing: COURBE,
-    fill: "backwards",
-  });
+  fondus.set(element, { animation, depuis });
+}
+
+function entrer(element: HTMLElement, delay: number) {
+  apparaitre(element, delay);
+  glisser(element, 6, { duration: DUREE_ENTREE_MS, delay, easing: COURBE });
 }
 
 /**
@@ -70,6 +96,7 @@ export function animerFil(defilant: HTMLElement, lireEtat: () => EtatFil): () =>
   let positions = new Map<string, Position>();
   let defilement = defilant.scrollTop;
   let hauteurContenu = defilant.scrollHeight;
+  let dernierRepli = Number.NEGATIVE_INFINITY;
   let releveDiffere: ReturnType<typeof setTimeout> | undefined;
 
   const relever = () => {
@@ -89,6 +116,7 @@ export function animerFil(defilant: HTMLElement, lireEtat: () => EtatFil): () =>
         hauteur: cadre.height,
         gauche: cadre.left - zone.left,
         largeur: cadre.width,
+        contenu: undefined,
       });
       for (const bloc of ligne.querySelectorAll<HTMLElement>("[data-mouvement]")) {
         const interne = bloc.getBoundingClientRect();
@@ -99,15 +127,17 @@ export function animerFil(defilant: HTMLElement, lireEtat: () => EtatFil): () =>
           hauteur: interne.height,
           gauche: interne.left - zone.left,
           largeur: interne.width,
+          contenu: bloc.dataset.mouvementContenu,
         });
       }
     }
     return suivantes;
   };
 
-  const laisserPartir = (position: Position) => {
+  /** `haut` est la place affichée dans le contenu défilant, animation comprise. */
+  const laisserPartir = (position: Position, haut: number, opacite: number) => {
     const hote = defilant.parentElement;
-    if (!hote) return;
+    if (!hote || opacite < 0.05) return;
     const fantome = position.element.cloneNode(true) as HTMLElement;
     for (const noeud of [fantome, ...fantome.querySelectorAll("*")]) {
       noeud.removeAttribute("id");
@@ -123,13 +153,13 @@ export function animerFil(defilant: HTMLElement, lireEtat: () => EtatFil): () =>
     const couche = document.createElement("div");
     couche.className = "pointer-events-none absolute overflow-clip";
     couche.style.cssText = `top:${cadre.top - cadreHote.top}px;left:0;width:${defilant.clientWidth}px;height:${Math.max(0, bas - cadre.top)}px`;
-    fantome.style.cssText = `position:absolute;left:${position.gauche}px;width:${position.largeur}px;top:${position.haut - defilement}px;height:${position.hauteur}px`;
+    fantome.style.cssText = `position:absolute;left:${position.gauche}px;width:${position.largeur}px;top:${haut - defilement}px;height:${position.hauteur}px`;
     couche.dataset.filFantome = "";
     couche.append(fantome);
     hote.append(couche);
     const sortie = fantome.animate(
       [
-        { opacity: 1, transform: "none" },
+        { opacity: opacite, transform: "none" },
         { opacity: 0, transform: "translateY(-4px)" },
       ],
       { duration: DUREE_SORTIE_MS, easing: "ease-out", fill: "forwards" },
@@ -145,7 +175,18 @@ export function animerFil(defilant: HTMLElement, lireEtat: () => EtatFil): () =>
     hauteurContenu = defilant.scrollHeight;
   };
 
-  const suivre = () => {
+  /** Une réponse grandit paragraphe par paragraphe, sans changer de ligne. */
+  const adoucirParagraphes = (mutations: ReadonlyArray<MutationRecord>) => {
+    for (const { target, addedNodes, previousSibling, nextSibling } of mutations) {
+      if (!previousSibling || nextSibling || !(target instanceof HTMLElement)) continue;
+      if (!target.matches(".chat-markdown")) continue;
+      const id = target.closest<HTMLElement>("[data-timeline-row-id]")?.dataset.timelineRowId;
+      if (id === undefined || !positions.has(id)) continue;
+      for (const noeud of addedNodes) if (noeud instanceof HTMLElement) apparaitre(noeud, 0);
+    }
+  };
+
+  const suivre = (mutations: ReadonlyArray<MutationRecord>) => {
     const etat = lireEtat();
     if (!etat.anime) {
       // Hors d'un tour, mesurer à chaque rendu ralentirait le défilement pour rien.
@@ -154,6 +195,7 @@ export function animerFil(defilant: HTMLElement, lireEtat: () => EtatFil): () =>
       return;
     }
     clearTimeout(releveDiffere);
+    adoucirParagraphes(mutations);
     const suivantes = relever();
     const defilementActuel = defilant.scrollTop;
     const hauteurActuelle = defilant.scrollHeight;
@@ -166,20 +208,62 @@ export function animerFil(defilant: HTMLElement, lireEtat: () => EtatFil): () =>
     for (const [cle, position] of positions) {
       if (cle.includes("\0") || suivantes.has(cle) || etat.ids.has(cle)) continue;
       if (!visible(position.haut, position.hauteur, defilement)) continue;
-      laisserPartir(position);
+      const haut = position.haut + decalageEnCours(position.mobile);
+      laisserPartir(position, haut, opaciteEnCours(position.mobile));
       departs += 1;
     }
+    if (departs > 0) dernierRepli = maintenant;
 
     // Les entrées attendent que les lignes qu'elles poussent leur aient fait de la place.
     const entrees: HTMLElement[] = [];
+    const reprises = new Set<string>();
+    const remplacees = new Set<string>();
     let pousse = false;
+
+    for (const [cle, avant] of positions) {
+      const separateur = cle.indexOf("\0");
+      if (separateur === -1) continue;
+      const ligne = cle.slice(0, separateur);
+      const ligneAvant = positions.get(ligne);
+      const apres = suivantes.get(cle);
+      if (!ligneAvant || !suivantes.has(ligne) || apres?.element === avant.element) continue;
+      const haut =
+        ligneAvant.haut +
+        decalageEnCours(ligneAvant.mobile) +
+        avant.haut +
+        decalageEnCours(avant.mobile);
+      const opacite = opaciteEnCours(avant.mobile);
+
+      // La pensée affichée au-dessus de l'outil devient une ligne à elle : même texte, même place.
+      const heritiere = avant.contenu === undefined ? undefined : suivantes.get(avant.contenu);
+      if (!apres && heritiere && avant.contenu !== undefined && !positions.has(avant.contenu)) {
+        const depuis = ligneAvant.haut + decalageEnCours(ligneAvant.mobile) - heritiere.haut;
+        glisser(heritiere.mobile, depuis + decalageEnCours(avant.mobile));
+        apparaitre(heritiere.mobile, 0, opacite);
+        reprises.add(avant.contenu);
+        continue;
+      }
+      if (apres && apres.contenu === avant.contenu) {
+        glisser(apres.mobile, avant.haut + decalageEnCours(avant.mobile) - apres.haut);
+        apparaitre(apres.mobile, 0, opacite);
+        continue;
+      }
+      laisserPartir(avant, haut, opacite);
+      if (!apres) continue;
+      if (avant.element.dataset.mouvement === "outil") remplacees.add(ligne);
+      entrer(apres.mobile, 60);
+    }
+
     for (const [cle, position] of suivantes) {
       const avant = positions.get(cle);
       const separateur = cle.indexOf("\0");
       if (separateur !== -1) {
         if (!positions.has(cle.slice(0, separateur))) continue;
-        if (avant?.element !== position.element) entrees.push(position.mobile);
-        else if (Math.abs(position.haut - avant.haut) >= 0.5) {
+        if (!avant) entrees.push(position.mobile);
+        else if (
+          avant.element === position.element &&
+          Math.abs(position.haut - avant.haut) >= 0.5
+        ) {
           pousse ||= position.haut > avant.haut;
           glisser(position.mobile, avant.haut - position.haut + decalageEnCours(avant.mobile));
         }
@@ -187,9 +271,21 @@ export function animerFil(defilant: HTMLElement, lireEtat: () => EtatFil): () =>
       }
       if (!avant) {
         const arrivee = etat.arrivees.get(cle);
-        if (arrivee !== undefined && maintenant - arrivee < DELAI_MONTAGE_MS) {
-          entrees.push(position.mobile);
+        if (reprises.has(cle) || arrivee === undefined) continue;
+        if (maintenant - arrivee >= DELAI_MONTAGE_MS) continue;
+        const depart = departDeLAccueil();
+        if (depart && position.element.dataset.timelineRowKind === "message") {
+          // Le premier message part de la zone de saisie et monte pendant qu'elle descend.
+          const zone = defilant.getBoundingClientRect().top - defilementActuel;
+          const glisse = glisser(
+            position.mobile,
+            depart.haut - position.hauteur - zone - position.haut,
+            { duration: DUREE_ACCUEIL_MS, easing: COURBE_ACCUEIL },
+          );
+          if (glisse) glisse.currentTime = maintenant - depart.quand;
+          continue;
         }
+        entrees.push(position.mobile);
         continue;
       }
       const deplacement = deplacementVisible({
@@ -197,6 +293,10 @@ export function animerFil(defilant: HTMLElement, lireEtat: () => EtatFil): () =>
         defilement: defilementActuel - defilement,
         contenuRetreci: hauteurActuelle < hauteurContenu - 0.5,
       });
+      if (remplacees.has(cle)) {
+        glisser(position.mobile, 0);
+        continue;
+      }
       if (Math.abs(deplacement) < 0.5 || Math.abs(deplacement) > vue) continue;
       if (
         !visible(avant.haut, avant.hauteur, defilement) &&
@@ -206,19 +306,44 @@ export function animerFil(defilant: HTMLElement, lireEtat: () => EtatFil): () =>
       }
       pousse ||= deplacement > 0;
       // Une ligne qui remonte laisse d'abord s'effacer celles qu'elle va recouvrir.
-      const delai = deplacement < 0 && departs > 0 ? 80 : 0;
-      glisser(position.mobile, decalageEnCours(avant.mobile) - deplacement, delai);
+      const delay = deplacement < 0 && departs > 0 ? 80 : 0;
+      glisser(position.mobile, decalageEnCours(avant.mobile) - deplacement, {
+        duration: DUREE_GLISSE_MS,
+        easing: COURBE,
+        delay,
+      });
     }
-    const attente = pousse ? 90 : departs > 0 ? 60 : 0;
+    const attente = departDeLAccueil() ? 160 : pousse ? 90 : departs > 0 ? 60 : 0;
     for (const element of entrees) entrer(element, attente);
     positions = suivantes;
     defilement = defilementActuel;
     hauteurContenu = hauteurActuelle;
   };
 
-  const surDefilement = () => {
-    defilement = defilant.scrollTop;
+  let dernierGeste = Number.NEGATIVE_INFINITY;
+  const surGeste = (evenement: Event) => {
+    if (evenement instanceof PointerEvent && evenement.buttons === 0) return;
+    dernierGeste = performance.now();
   };
+  // Quand le tour se replie, la liste recale son défilement par à-coups : ils sont absorbés.
+  const surDefilement = () => {
+    const saut = defilant.scrollTop - defilement;
+    defilement = defilant.scrollTop;
+    const maintenant = performance.now();
+    if (maintenant - dernierRepli > RECALAGE_MS || maintenant - dernierGeste < 500) return;
+    const vue = defilant.clientHeight;
+    if (Math.abs(saut) < 0.5 || Math.abs(saut) > vue) return;
+    for (const [cle, { mobile, haut, hauteur }] of positions) {
+      if (cle.includes("\0") || haut + hauteur < defilement - vue || haut > defilement + 2 * vue) {
+        continue;
+      }
+      glisser(mobile, decalageEnCours(mobile) + saut);
+    }
+  };
+  const gestes = ["wheel", "touchmove", "pointerdown", "pointermove", "keydown"] as const;
+  for (const geste of gestes) {
+    window.addEventListener(geste, surGeste, { capture: true, passive: true });
+  }
   const observateur = new MutationObserver(suivre);
   observateur.observe(defilant, {
     childList: true,
@@ -228,10 +353,11 @@ export function animerFil(defilant: HTMLElement, lireEtat: () => EtatFil): () =>
     attributeFilter: ["style", "data-timeline-row-id"],
   });
   defilant.addEventListener("scroll", surDefilement, { passive: true });
-  suivre();
+  suivre([]);
   return () => {
     clearTimeout(releveDiffere);
     observateur.disconnect();
     defilant.removeEventListener("scroll", surDefilement);
+    for (const geste of gestes) window.removeEventListener(geste, surGeste, { capture: true });
   };
 }

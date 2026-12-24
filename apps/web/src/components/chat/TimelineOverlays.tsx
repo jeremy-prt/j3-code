@@ -1,5 +1,5 @@
 import { T } from "gt-react";
-import { ChevronDownIcon, PaperclipIcon } from "lucide-react";
+import { ArrowDownIcon, PaperclipIcon } from "lucide-react";
 
 import { Button } from "../ui/button";
 
@@ -26,12 +26,14 @@ export function WorkspaceFileDropOverlay() {
  */
 export function ScrollToEndButton(props: {
   readonly bottom: number;
+  readonly enCours?: boolean;
   readonly summary: string | null;
   readonly onScrollToEnd: () => void;
 }) {
   return (
     <div
-      className="chat-scroll-to-bottom pointer-events-none absolute z-30 flex justify-center py-1.5"
+      data-en-cours={props.enCours ? "" : undefined}
+      className="chat-scroll-to-bottom fleche-bas pointer-events-none absolute z-30 flex justify-center py-1.5"
       style={{ bottom: props.bottom }}
     >
       <Button
@@ -39,17 +41,22 @@ export function ScrollToEndButton(props: {
         onPointerDown={(event) => event.preventDefault()}
         onClick={props.onScrollToEnd}
         className="pointer-events-auto"
-        size="xs"
+        size="icon-lg"
         variant="glass"
       >
-        <ChevronDownIcon className="size-3.5" />
-        <T>Scroll to end</T>
-        {props.summary === null ? null : (
-          <span className="text-muted-foreground">
-            <span aria-hidden>· </span>
-            {props.summary}
+        {props.enCours ? (
+          <span aria-hidden className="fleche-bas-points">
+            <span />
+            <span />
+            <span />
           </span>
+        ) : (
+          <ArrowDownIcon className="size-4.5" strokeWidth={1.75} />
         )}
+        <span className="sr-only">
+          <T>Scroll to end</T>
+          {props.summary === null ? null : <> · {props.summary}</>}
+        </span>
       </Button>
     </div>
   );

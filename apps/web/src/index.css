@@ -705,7 +705,6 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
 
 @keyframes accueil-titre-entre {
   from {
-    transform: translateY(8px);
     opacity: 0;
   }
 }
@@ -720,7 +719,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   }
 
   .accueil-titre {
-    animation: accueil-titre-entre 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    animation: accueil-titre-entre 240ms ease-out backwards;
   }
 }
 
@@ -2109,6 +2108,85 @@ code {
 
 :where(:not(iframe))::-webkit-scrollbar-thumb:hover {
   background: var(--app-scrollbar-thumb-hover);
+}
+
+/* J3 : flèche ronde de Claude, trois points qui respirent pendant une réponse. */
+.fleche-bas {
+  --respiration: 650ms ease-in-out infinite alternate;
+  animation: accueil-titre-entre 90ms ease-out;
+}
+
+.fleche-bas[data-en-cours] > button {
+  border-color: rgb(217 119 87 / 28%) !important;
+}
+
+.fleche-bas-sort {
+  animation: fleche-bas-sort 90ms ease-in forwards;
+}
+
+.fleche-bas-points {
+  position: relative;
+  width: 3.5px;
+  height: 3.5px;
+}
+
+.fleche-bas-points > span {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: #d97757;
+}
+
+.fleche-bas-points > :first-child {
+  --ecart: -1;
+}
+
+.fleche-bas-points > :last-child {
+  --ecart: 1;
+}
+
+.fleche-bas-points > :not(:nth-child(2)) {
+  transform: translateX(calc(var(--ecart) * 6.75px));
+  animation: fleche-bas-bord var(--respiration);
+}
+
+.fleche-bas-points > :nth-child(2) {
+  transform: scale(0.72);
+  animation: fleche-bas-centre var(--respiration);
+}
+
+@keyframes fleche-bas-bord {
+  from {
+    transform: translateX(calc(var(--ecart) * 4.75px)) scale(0.72);
+  }
+}
+
+@keyframes fleche-bas-centre {
+  from {
+    transform: none;
+  }
+}
+
+@keyframes fleche-bas-sort {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fleche-bas,
+  .fleche-bas-points > span {
+    animation: none !important;
+  }
+
+  .fleche-bas-sort {
+    animation-duration: 1ms;
+  }
+}
+
+/* J3 : la conversation dessine sa propre barre, voir BarreConversation.tsx. */
+[data-barre-j3]::-webkit-scrollbar-thumb {
+  background: transparent !important;
 }
 
 /* Chat markdown rendering */

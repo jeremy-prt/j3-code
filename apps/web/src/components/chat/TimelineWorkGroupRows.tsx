@@ -65,6 +65,7 @@ import {
 import { sliceThoughtPreviewSource, thoughtPreviewMarkdown } from "./TimelineWorkEntryRow.logic";
 import { formatWorkingTimerNow } from "./TimelineWorkGroupRows.logic";
 import { useMcpServerIcon } from "./McpServerIconsContext";
+import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { ActiviteLisible } from "../j3/ActiviteLisible";
 
 export const WorkGroupSection = memo(function WorkGroupSection({
@@ -513,14 +514,13 @@ export function ThinkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind:
   if (isPreparingWorktree || isCompacting) return <WorkLogRow label="" />;
   // A failed group keeps this disclosure while an approval waits, but nothing is thinking then.
   const live = ctx.pendingApprovals.size === 0;
-  const activity = (
+  const statut =
+    (providerStartingLabel === null ? null : m(providerStartingLabel)) ??
+    row.label ??
+    liveAnswerPreview;
+  const activite = (
     <LiveActivityRow
-      label={
-        (providerStartingLabel === null ? null : m(providerStartingLabel)) ??
-        row.label ??
-        liveAnswerPreview ??
-        gt`Thinking`
-      }
+      label={statut ?? gt`Thinking`}
       iconName="brain"
       iconNode={
         providerStarting === null ? undefined : (
@@ -536,6 +536,17 @@ export function ThinkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind:
     />
   );
   const { groupId } = row;
+  const activity = (
+    <ActiviteLisible
+      fil={ctx.threadRef ? scopedThreadKey(ctx.threadRef) : ""}
+      portee={groupId ?? "aucun"}
+      cle={statut ?? "reasoning"}
+      reflexion
+      tourCommenceLe={row.createdAt}
+    >
+      {activite}
+    </ActiviteLisible>
+  );
   if (groupId === undefined) return activity;
   return (
     <button
@@ -715,7 +726,12 @@ export function LiveWorkEntryTimelineRow({
       onClick={() => ctx.onToggleWorkGroup(row.groupId, row.id)}
     >
       {thoughtLine ? (
-        <div key={row.thought?.id} data-mouvement="pensee" className="w-full min-w-0">
+        <div
+          key={row.thought?.id}
+          data-mouvement="pensee"
+          data-mouvement-contenu={row.thought?.id}
+          className="w-full min-w-0"
+        >
           <WorkLogRow
             icon={
               <span className="flex size-4 items-center justify-center text-icon-muted">
@@ -744,8 +760,10 @@ export function LiveWorkEntryTimelineRow({
       ) : null}
       {/* J3 : un outil qui dure moins d'une seconde reste lisible. */}
       <ActiviteLisible
-        portee={`${row.id}:${row.groupId}`}
+        fil={ctx.threadRef ? scopedThreadKey(ctx.threadRef) : ""}
+        portee={row.groupId}
         cle={row.entry.itemType === "reasoning" ? "reasoning" : row.entry.id}
+        reflexion={row.entry.itemType === "reasoning"}
       >
         <LiveActivityRow
           label={

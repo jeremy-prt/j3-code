@@ -103,6 +103,7 @@ import { type AssistantCitationRequest } from "./AssistantCitationSource";
 import { useAssistantCitationTarget } from "./useAssistantCitationTarget";
 import { worktreeSetupAgentStarted } from "@t3tools/client-runtime/worktree-setup";
 import { resolveCitationPhase, type CitedHistory } from "./citationProcedure";
+import { BarreConversation } from "../j3/BarreConversation";
 import { useMouvementFil } from "../j3/useMouvementFil";
 import {
   resolveTimelineIsAtEnd,
@@ -1988,6 +1989,10 @@ const ConversationTimeline = memo(function ConversationTimeline({
               )}
               ListHeaderComponent={listHeader}
               ListFooterComponent={timelineListFooter}
+            />
+            <BarreConversation
+              defilant={attachedViewport?.scrollNode ?? null}
+              onSaisie={navigateTimeline}
             />
             <TimelineMinimap
               ref={minimapRef}

@@ -13,7 +13,8 @@ Ajouter une ligne à chaque nouvelle modif d'interface. Le moteur de T3 n'est ja
 | Environnement et branche regroupés à gauche                         | `apps/web/src/components/BranchToolbar.tsx`                 | `min-w-0 flex-initial justify-end`          |
 | Bouton d'envoi en flèche retour                                     | `apps/web/src/components/chat/ComposerPrimaryActions.tsx`   | `ArrowElbowDownLeftIcon size={17}`          |
 | Sous-chats rangés en arbre sous leur parent                         | `apps/web/src/components/Sidebar.tsx`                       | `useSubchatTree(groupOutlines`              |
-| Archiver au survol d'un chat                                        | `apps/web/src/components/sidebar/SidebarThreadRow.tsx`      | `archiveButtonCompact`                      |
+| Clore seul au survol d’un chat, archiver reste au clic droit        | `apps/web/src/components/sidebar/SidebarThreadRow.tsx`      | `<T>Settle thread</T> ⌘⇧S`                  |
+| Bouton « Tout archiver » sur la section Clos                        | `apps/web/src/components/Sidebar.tsx`                       | `<ArchiverClos fils=`                       |
 | Raccourci pour archiver le chat ouvert                              | `apps/web/src/components/Sidebar.tsx`                       | `handleArchiveShortcut`                     |
 | Nuage sur les chats d'une autre machine                             | `apps/web/src/components/sidebar/SidebarThreadRow.tsx`      | `remoteIcon`                                |
 | Projets vides masqués                                               | `apps/web/src/components/Sidebar.tsx`                       | `useHideEmptyProjects()`                    |

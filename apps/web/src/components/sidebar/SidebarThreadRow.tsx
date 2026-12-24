@@ -45,7 +45,6 @@ import type { TimestampFormat } from "@t3tools/contracts/settings";
 import {
   AlarmClockIcon,
   AlarmClockOffIcon,
-  ArchiveIcon,
   ArrowRightLeftIcon,
   BotIcon,
   CheckIcon,
@@ -946,7 +945,6 @@ type SidebarThreadRowProps = {
     source: ContextMenuSource,
   ) => void;
   onSettle: (threadRef: ScopedThreadRef) => void;
-  onArchive: (threadRef: ScopedThreadRef) => void;
   onActionSweepStart: (
     threadRef: ScopedThreadRef,
     action: SidebarSweepAction,
@@ -1242,45 +1240,6 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     event.stopPropagation();
     onSettle(threadRef);
   };
-  const handleArchiveClick = (event: ReactMouseEvent) => {
-    event.preventDefault();
-    event.stopPropagation();
-    props.onArchive(threadRef);
-  };
-  // J3: Archive is the primary hover action (rightmost, brighter, shortcut ⌘⇧⌫); Settle is
-  // the quieter one to its left.
-  const archiveButton = (className: string, iconClassName: string, withLabel: boolean) => (
-    <SharedTooltipTrigger
-      side="right"
-      render={
-        <button
-          type="button"
-          aria-label={gt`Archive thread`}
-          onClick={handleArchiveClick}
-          onPointerDown={(event) => event.stopPropagation()}
-          className={className}
-        />
-      }
-      label={
-        <>
-          <T>Archive thread</T> ⌘⇧⌫
-        </>
-      }
-    >
-      <ArchiveIcon className={iconClassName} />
-      {withLabel ? <T>Archive</T> : null}
-    </SharedTooltipTrigger>
-  );
-  const archiveButtonCompact = archiveButton(
-    "inline-flex cursor-pointer items-center rounded-md bg-transparent px-2 text-xs text-foreground/85 hover:text-foreground",
-    "size-3.5",
-    false,
-  );
-  const archiveButtonWide = archiveButton(
-    "-mr-1 inline-flex cursor-pointer items-center gap-1 rounded-md bg-transparent px-1.5 text-xs text-foreground/85 hover:text-foreground",
-    "size-3.5",
-    true,
-  );
   const handleActionPointerDown = (event: ReactPointerEvent) => {
     if (!event.isPrimary || event.button !== 0) return;
     event.stopPropagation();
@@ -2259,19 +2218,18 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                             aria-label={gt`Settle thread`}
                             onClick={handleSettleClick}
                             onPointerDown={handleActionPointerDown}
-                            className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-transparent ml-1 px-1.5 text-xs text-muted-foreground/60 hover:text-foreground"
+                            className="inline-flex cursor-pointer items-center rounded-md bg-transparent px-2 text-xs text-foreground/85 hover:text-foreground"
                           />
                         }
                         label={
                           <>
-                            <T>Settle thread</T>
+                            <T>Settle thread</T> ⌘⇧S
                           </>
                         }
                       >
-                        <CheckIcon className="size-3" />
+                        <CheckIcon className="size-3.5" />
                       </SharedTooltipTrigger>
                     ) : null}
-                    {archiveButtonCompact}
                   </span>
                 )}
                 {jumpHintLabel ? <JumpHintBadge label={jumpHintLabel} /> : null}
@@ -2438,14 +2396,13 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                         }
                         label={
                           <>
-                            <T>Settle thread</T>
+                            <T>Settle thread</T> ⌘⇧S
                           </>
                         }
                       >
                         <CheckIcon className="size-3.5" />
                       </SharedTooltipTrigger>
                     ) : null}
-                    {archiveButtonWide}
                   </span>
                 ) : null}
                 {jumpHintLabel ? <JumpHintBadge label={jumpHintLabel} /> : null}

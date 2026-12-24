@@ -249,6 +249,7 @@ import {
   type SidebarRouteReveal,
   useActiveRowReveal,
 } from "./sidebar/routeReveal";
+import { ArchiverClos } from "./j3/ArchiverClos";
 import { stackedThreadToast, toastManager } from "./ui/toast";
 import { titleRegenerationToast } from "./threadTitleRegenerationToast";
 import { copyThreadReference } from "../lib/copyThreadReference";
@@ -3362,7 +3363,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     },
   );
 
-  // J3: shared by the context menu, the row's hover Archive button and ⌘⇧⌫.
+  // J3: shared by the context menu and ⌘⇧⌫.
   const attemptArchive = useStableCallback(async (threadRef: ScopedThreadRef, title: string) => {
     const api = readLocalApi();
     if (!api) return;
@@ -3390,11 +3391,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         }),
       );
     }
-  });
-  const attemptArchiveFromRow = useStableCallback((threadRef: ScopedThreadRef) => {
-    const thread = readThreadShell(threadRef);
-    if (!thread) return;
-    void attemptArchive(threadRef, thread.title);
   });
   // J3: ⌘⇧⌫ archives the open thread. Handled here because the installed server only
   // accepts upstream keybinding commands.
@@ -4237,7 +4233,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           renamingTitle={renamingThreadKey === threadKey ? renamingTitle : ""}
                           onContextMenu={handleThreadContextMenu}
                           onSettle={attemptSettleStable}
-                          onArchive={attemptArchiveFromRow}
                           onActionSweepStart={startActionSweep}
                           onUnsettle={attemptUnsettle}
                           onSnooze={attemptSnooze}
@@ -4508,6 +4503,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                 expanded: settledShelfExpanded,
                                 onToggle: toggleSettledShelf,
                               }}
+                              action={<ArchiverClos fils={settledThreads} />}
                             />,
                           );
                           break;

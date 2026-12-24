@@ -11,7 +11,7 @@
   "toolCallVisibility": "showAll",
   "browserLinkTarget": "app",
   "browserSearchEngine": "duckduckgo",
-  "confirmQuit": "hold",
+  "confirmQuit": "direct",
   "confirmThreadArchive": false,
   "threadDetailsItems": {
     "machineLoad": true,

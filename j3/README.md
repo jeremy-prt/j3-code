@@ -11,6 +11,7 @@ La branche `j3` est T3 Code à la version écrite dans `BASE`, plus l'interface 
 | Fichiers de `j3/desktop`, `patch-desktop.mjs`, icône    | Quitter J3 Code, puis `j3/installer.sh`                                  | À la réouverture             |
 
 - Toute modif d'interface à conserver s'ajoute dans [A-GARDER.md](A-GARDER.md). `node j3/verifier.mjs` contrôle la liste.
+- Contrôler les fichiers modifiés avec `pnpm exec effect-tsgo vp check <fichiers>` : `vp run check` échoue ici, tout le dépôt n'est pas installé.
 - Un thème modifié depuis les réglages de l'app se ramène ici avec `j3/theme.sh --reprendre`.
 - Finir par un commit : une mise à jour refuse de démarrer s'il reste des modifs non enregistrées.
 - Garder les modifs petites et hors des fichiers de T3 quand c'est possible : moins de conflits plus tard.

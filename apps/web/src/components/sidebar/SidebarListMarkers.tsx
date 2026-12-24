@@ -119,6 +119,8 @@ export function SidebarSectionHeader(props: {
   dragging?: boolean;
   isDropTarget?: boolean;
   toggle: { expanded: boolean; onToggle: () => void };
+  /** J3: a button laid over the line, before the count. */
+  action?: ReactNode;
 }) {
   const shelf =
     props.marker === "working-header"
@@ -142,6 +144,7 @@ export function SidebarSectionHeader(props: {
       >
         {props.label}
       </CollapsibleSectionHeader>
+      {props.action}
     </SortableSidebarMarker>
   );
 }

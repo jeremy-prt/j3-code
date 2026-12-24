@@ -688,6 +688,31 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   }
 }
 
+/* J3 : l'outil terminé monte et s'efface, le suivant arrive d'en bas. */
+@keyframes activite-sort {
+  to {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+}
+
+@keyframes activite-entre {
+  from {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .activite-sort {
+    animation: activite-sort 320ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  .activite-entre {
+    animation: activite-entre 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
 @utility visible-animate-spin {
   animation: var(--animate-spin);
   animation-play-state: var(--visible-animation-state, paused);

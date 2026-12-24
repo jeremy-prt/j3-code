@@ -25,7 +25,7 @@ export function ActiviteLisible({
   if (affichee !== etat) setEtat(affichee);
   const { precedente } = affichee;
   return (
-    <div className="relative w-full min-w-0 overflow-clip">
+    <div data-mouvement="outil" className="relative w-full min-w-0 overflow-clip">
       {precedente ? (
         <div
           key={`sort:${precedente.cle}`}

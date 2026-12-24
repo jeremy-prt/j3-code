@@ -103,6 +103,7 @@ import { type AssistantCitationRequest } from "./AssistantCitationSource";
 import { useAssistantCitationTarget } from "./useAssistantCitationTarget";
 import { worktreeSetupAgentStarted } from "@t3tools/client-runtime/worktree-setup";
 import { resolveCitationPhase, type CitedHistory } from "./citationProcedure";
+import { useMouvementFil } from "../j3/useMouvementFil";
 import {
   resolveTimelineIsAtEnd,
   resolveTimelineMinimapHasPersistentGutter,
@@ -795,6 +796,10 @@ const ConversationTimeline = memo(function ConversationTimeline({
     revealedMessageId,
   });
   const rows = useStableRows(rawRows, listIdentityKey);
+  const messagesEnvoyes = rows.filter(
+    (row) => row.kind === "message" && row.message.role === "user",
+  );
+  const seulEnvoi = messagesEnvoyes.length === 1 ? messagesEnvoyes[0] : undefined;
   // A long turn can page its user message out; that thread opens at the end like any other.
   const anchorLastUserMessage =
     openAtLastUserMessage &&
@@ -904,6 +909,15 @@ const ConversationTimeline = memo(function ConversationTimeline({
   // The list can attach twice on a cold open; a restore holding the first viewport would
   // release follow where nothing listens.
   const [attachedViewport, setAttachedViewport] = useState<TimelineViewport | null>(null);
+  // J3 : les lignes arrivent, glissent et partent en douceur pendant un tour.
+  useMouvementFil({
+    defilant: attachedViewport?.scrollNode ?? null,
+    identite: listIdentityKey,
+    lignes: rows,
+    enCours: isWorking,
+    suspendu: findActive || restoringThreadPosition,
+    premierEnvoiLe: seulEnvoi?.kind === "message" ? seulEnvoi.message.createdAt : null,
+  });
   const navigateTimeline = () => viewportRef.current?.navigate({ releasesFollow: true });
   const restoreReady = restoringThreadPosition && rows.length > 0;
   const reportLeftEnd = useStableCallback(() => onIsAtEndChange(false));

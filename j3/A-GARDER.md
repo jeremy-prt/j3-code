@@ -57,3 +57,10 @@ Ajouter une ligne à chaque nouvelle modif d'interface. Le moteur de T3 n'est ja
 | Nom du projet en haut du chat : menu pour changer de projet, partir de zéro ou en ajouter un | `apps/web/src/components/chat/ChatHeader.tsx`                 | `<HeaderProjectPicker`                      |
 | « Partir de zéro » dans le menu des projets, plus de lien au milieu de l'écran               | `apps/web/src/components/chat/DraftHeroHeadline.tsx`          | `START_SCRATCH_VALUE`                       |
 | Mises à jour : logo des fournisseurs, colonne T3 Code seulement si elle sert                 | `apps/web/src/components/sidebar/UpdateEverythingDialog.tsx`  | `const showsApp =`                          |
+| Mises à jour : titre qui nomme l'outil, colonne Version (actuelle → nouvelle)                | `apps/web/src/components/sidebar/UpdateEverythingDialog.tsx`  | `titreMiseAJour(updateNames)`               |
+| Pas de menu sur « $ » dans la saisie : « / » ouvre déjà les skills                           | `apps/web/src/composer-logic.ts`                              | `function detectMenuTrigger`                |
+| Terminal : couleurs de Brume                                                                 | `apps/web/src/components/ThreadTerminalDrawer.tsx`            | `// J3 : les couleurs de Brume.`            |
+| Limites : une barre pleine largeur par ligne, sans Fable                                     | `apps/web/src/components/chat/ThreadDetailsUsage.tsx`         | `la limite propre à Fable`                  |
+| Texte de la saisie sans « $ »                                                                | `apps/web/src/i18n/translations/fr.json`                      | `@ fichiers, / commandes et skills`         |
+| Thème verre : menu « / » opaque, ligne choisie sans bleu                                     | `j3/themes/j3-verre.json`                                     | `[data-composer-command-drawer]::before`    |
+| Terminal comme dans Brume, chargé par le `.zshrc`                                            | `j3/terminal.zsh`                                             | `TERM_PROGRAM`                              |

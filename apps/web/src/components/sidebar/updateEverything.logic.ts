@@ -8,6 +8,7 @@ import {
   type EnvironmentId,
   type ProviderDriverKind,
   type ServerConfig,
+  type ServerProvider,
   type ServerSelfUpdateCapability,
 } from "@t3tools/contracts";
 import { cliReleaseChannelOf, desktopUpdateChannelOf } from "@t3tools/shared/cliRelease";
@@ -881,7 +882,9 @@ export interface UpdateEverythingPlan {
   readonly providerMachines: ReadonlyArray<{
     readonly environmentId: EnvironmentId;
     readonly label: string;
-    readonly candidates: ReadonlyArray<{ readonly driver: ProviderDriverKind }>;
+    readonly candidates: ReadonlyArray<
+      Pick<ServerProvider, "driver"> & Partial<Pick<ServerProvider, "versionAdvisory">>
+    >;
   }>;
   readonly skipped: ReadonlyArray<SkippedMachine>;
 }
@@ -891,7 +894,11 @@ export interface UpdateEverythingRow {
   readonly label: string;
   readonly app: "this-app" | "server" | "desktop-app" | null;
   readonly skipped: string | null;
-  readonly providers: ReadonlyArray<ProviderDriverKind>;
+  readonly providers: ReadonlyArray<{
+    readonly driver: ProviderDriverKind;
+    readonly currentVersion?: string | null | undefined;
+    readonly latestVersion?: string | null | undefined;
+  }>;
 }
 
 /** "Update this app, 2 servers, and 3 providers" as one sentence per combination; null when nothing. */
@@ -1119,9 +1126,13 @@ export function describeUpdateEverything(
   }
   const drivers = new Set<ProviderDriverKind>();
   for (const machine of plan.providerMachines) {
-    const providers = machine.candidates.map(({ driver }) => {
+    const providers = machine.candidates.map(({ driver, versionAdvisory }) => {
       drivers.add(driver);
-      return driver;
+      return {
+        driver,
+        currentVersion: versionAdvisory?.currentVersion,
+        latestVersion: versionAdvisory?.latestVersion,
+      };
     });
     update(machine.environmentId, machine.label, { providers });
   }

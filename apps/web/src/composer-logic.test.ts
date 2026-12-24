@@ -13,6 +13,7 @@ import {
   composerSubmissionIntentForKey,
   composerStateAtPromptEnd,
   detectComposerTrigger,
+  detectMenuTrigger,
   expandCollapsedComposerCursor,
 } from "./composer-logic";
 import { carryDisplacedCustomAnswerIntoPrompt } from "./pendingUserInput";
@@ -395,5 +396,14 @@ describe("assistant citation cursor offsets", () => {
       ).toBe(cursor);
     }
     expect(clampCollapsedComposerCursor(text, Number.POSITIVE_INFINITY)).toBe(collapsedLength);
+  });
+});
+
+describe("detectMenuTrigger", () => {
+  it("laisse « $ » en texte et garde les menus « / », « @ » et « : »", () => {
+    expect(detectMenuTrigger("$rev", 4)).toBeNull();
+    expect(detectMenuTrigger("/rev", 4)?.kind).toBe("slash-command");
+    expect(detectMenuTrigger("@src", 4)?.kind).toBe("path");
+    expect(detectMenuTrigger(":rev", 4)?.kind).toBe("skill");
   });
 });

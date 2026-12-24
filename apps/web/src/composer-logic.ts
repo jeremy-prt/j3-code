@@ -28,6 +28,13 @@ export {
   type ComposerTrigger,
   type ComposerTriggerKind,
 } from "@t3tools/shared/composerTrigger";
+
+/** J3 : « / » ouvre déjà les skills, donc « $ » reste du texte et n'ouvre pas de menu. */
+export function detectMenuTrigger(text: string, cursor: number): ComposerTrigger | null {
+  const trigger = detectComposerTrigger(text, cursor);
+  return trigger?.kind === "skill" && text[trigger.rangeStart] !== ":" ? null : trigger;
+}
+
 export type ComposerSlashCommand = "model" | "side" | "btw" | "clear" | "fork";
 export type ComposerSubmissionIntent = "foreground" | "background" | "next" | "alternate";
 
@@ -249,7 +256,7 @@ export function composerStateAtPromptEnd(
   const cursor = collapseExpandedComposerCursor(text, text.length, literalText);
   return {
     cursor,
-    trigger: literalText ? null : detectComposerTrigger(text, text.length),
+    trigger: literalText ? null : detectMenuTrigger(text, text.length),
   };
 }
 

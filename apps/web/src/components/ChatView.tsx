@@ -2823,6 +2823,11 @@ export default function ChatView(props: ChatViewProps) {
     if (nextHeight <= 0) return;
     if (composerTimelineInsetRef.current !== nextHeight) {
       composerTimelineInsetRef.current = nextHeight;
+      // Lets themes fade the conversation out exactly where the composer starts.
+      composerOverlayElement?.parentElement?.style.setProperty(
+        "--chat-composer-overlay-height",
+        `${nextHeight}px`,
+      );
       setComposerTimelineInset(nextHeight);
     }
     // Reserve the expanded composer height for the terminal drawer and empty placeholder.

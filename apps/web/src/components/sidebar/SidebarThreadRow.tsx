@@ -75,6 +75,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
+  type ComponentProps,
   type ReactNode,
 } from "react";
 import { msg, T, useGT, useMessages, Var, plural, part, n } from "gt-react";
@@ -709,6 +710,27 @@ const dropVerbBadge: Record<SidebarDropVerb, ReactNode> = {
     </>
   ),
 };
+
+/** Labelled button shown when hovering a thread row (Settle, Un-settle). */
+function RowActionButton(props: {
+  label: string;
+  onClick: (event: ReactMouseEvent) => void;
+  onPointerDown: ComponentProps<"button">["onPointerDown"];
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      data-row-action
+      aria-label={props.label}
+      onClick={props.onClick}
+      onPointerDown={props.onPointerDown}
+      className="inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 self-center rounded-md px-2 text-xs font-medium text-foreground outline-none transition-colors hover:bg-foreground/12 focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset active:bg-foreground/20"
+    >
+      {props.children}
+    </button>
+  );
+}
 
 const TOP_STATUS_ICONS = {
   connection: UnplugIcon,
@@ -1915,8 +1937,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     // Outline rows show no time, so the hover controls take their own room instead of covering
     // the traits at the end of the line.
     const controlsTakeRoom = outline && "group-any-hover/sidebar-row:static";
-    // One-line rows keep Snooze in the right-click menu: hover only lays Settle over the time,
-    // so nothing on the line moves.
+    // One-line rows keep Snooze in the right-click menu: hover only shows Settle.
     const showSnoozeButton = false;
     // The label only steps aside for a control that takes its place.
     const hoverControlRenders =
@@ -2077,7 +2098,16 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             {multiline || outline ? null : remoteIcon}
             {/* One-line rows show the provider's logo too, so the model is visible without hovering. */}
             {multiline || outline || !shows("agents") ? null : (
-              <span aria-hidden className="pointer-events-none inline-flex shrink-0 items-center">
+              <span
+                aria-hidden
+                className={cn(
+                  "pointer-events-none inline-flex shrink-0 items-center",
+                  // The labelled button takes the logo's room too, so the title barely moves.
+                  hoverControlRenders &&
+                    variantAction !== "unsnooze" &&
+                    "group-any-hover/sidebar-row:hidden",
+                )}
+              >
                 {providerIcon}
               </span>
             )}
@@ -2091,7 +2121,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             ) : (
               <span
                 className={cn(
-                  "relative ml-auto flex h-6 shrink-0 items-center justify-end",
+                  "group/sidebar-action-slot relative ml-auto flex h-6 shrink-0 items-center justify-end",
                   !outline && "min-w-8",
                   props.sweepAction !== null && "hidden",
                   jumpHintLabel && JUMP_HINT_SLOT_CLASS_NAME,
@@ -2101,11 +2131,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                   className={cn(
                     "inline-flex justify-end tabular-nums text-secondary-label transition-opacity",
                     hoverControlRenders && "group-any-hover/sidebar-row:opacity-0",
-                    // Snooze and Settle are wider than the time, so they take its place instead of
-                    // covering the title. Hidden, it must not take their clicks.
+                    // The labelled button is wider than the time, so it takes its place instead of
+                    // covering the title. Hidden, the time must not take its clicks.
                     hoverControlRenders &&
-                      ((variantAction === "settle" && showSnoozeButton) || outline) &&
-                      "group-any-hover/sidebar-row:pointer-events-none group-any-hover/sidebar-row:absolute group-any-hover/sidebar-row:right-0",
+                      (variantAction !== "unsnooze" || outline) &&
+                      "group-any-hover/sidebar-row:pointer-events-none group-any-hover/sidebar-row:absolute group-any-hover/sidebar-row:right-0 group-has-[button:focus-visible]/sidebar-action-slot:absolute group-has-[button:focus-visible]/sidebar-action-slot:right-0 group-has-[button:focus-visible]/sidebar-action-slot:opacity-0",
                     // The open menu takes the row's hover, so it holds the label where hover put it.
                     snoozeMenuOpen && "pointer-events-none absolute right-0 opacity-0",
                   )}
@@ -2166,36 +2196,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                   >
                     <AlarmClockOffIcon className="mb-px size-3" />
                   </button>
-                ) : variantAction === "unsettle" ? (
-                  <SharedTooltipTrigger
-                    side="right"
-                    render={
-                      <button
-                        type="button"
-                        aria-label={gt`Un-settle thread`}
-                        onClick={handleUnsettleClick}
-                        onPointerDown={handleActionPointerDown}
-                        className={cn(
-                          "pointer-events-none absolute inset-y-0 right-0 -mr-1 inline-flex cursor-pointer items-center gap-1 rounded-md bg-transparent px-1.5 text-xs text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:pointer-events-auto focus-visible:opacity-100 group-any-hover/sidebar-row:pointer-events-auto group-any-hover/sidebar-row:opacity-100",
-                          controlsTakeRoom,
-                        )}
-                      />
-                    }
-                    label={
-                      <>
-                        <T>Un-settle thread</T>
-                      </>
-                    }
-                  >
-                    <Undo2Icon className="mb-px size-3.5" />
-                  </SharedTooltipTrigger>
                 ) : (
                   <span
                     className={cn(
-                      "pointer-events-none absolute inset-y-0 right-0 -mr-2 flex items-stretch self-stretch opacity-0 transition-opacity has-[:focus-visible]:pointer-events-auto has-[:focus-visible]:opacity-100 group-any-hover/sidebar-row:pointer-events-auto group-any-hover/sidebar-row:opacity-100",
-                      showSnoozeButton && "group-any-hover/sidebar-row:static",
-                      controlsTakeRoom,
-                      showSnoozeButton && "has-[:focus-visible]:static",
+                      "pointer-events-none absolute inset-y-0 right-0 -mr-1.5 flex items-center opacity-0 transition-opacity has-[:focus-visible]:pointer-events-auto has-[:focus-visible]:static has-[:focus-visible]:opacity-100 group-any-hover/sidebar-row:pointer-events-auto group-any-hover/sidebar-row:static group-any-hover/sidebar-row:opacity-100",
                       snoozeMenuOpen && "pointer-events-auto static opacity-100",
                     )}
                   >
@@ -2209,27 +2213,25 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                         onDismissWoke={handleDismissWoke}
                       />
                     ) : null}
-                    {props.settlementSupported ? (
-                      <SharedTooltipTrigger
-                        side="right"
-                        render={
-                          <button
-                            type="button"
-                            aria-label={gt`Settle thread`}
-                            onClick={handleSettleClick}
-                            onPointerDown={handleActionPointerDown}
-                            className="inline-flex cursor-pointer items-center rounded-md bg-transparent px-2 text-xs text-foreground/85 hover:text-foreground"
-                          />
-                        }
-                        label={
-                          <>
-                            <T>Settle thread</T> ⌘⇧S
-                          </>
-                        }
+                    {!props.settlementSupported ? null : variantAction === "unsettle" ? (
+                      <RowActionButton
+                        label={gt`Un-settle thread`}
+                        onClick={handleUnsettleClick}
+                        onPointerDown={handleActionPointerDown}
                       >
-                        <CheckIcon className="size-3.5" />
-                      </SharedTooltipTrigger>
-                    ) : null}
+                        <Undo2Icon aria-hidden className="size-3" />
+                        <T>Un-settle</T>
+                      </RowActionButton>
+                    ) : (
+                      <RowActionButton
+                        label={gt`Settle thread`}
+                        onClick={handleSettleClick}
+                        onPointerDown={handleActionPointerDown}
+                      >
+                        <CheckIcon aria-hidden className="size-3" />
+                        <T>Settle</T>
+                      </RowActionButton>
+                    )}
                   </span>
                 )}
                 {jumpHintLabel ? <JumpHintBadge label={jumpHintLabel} /> : null}
@@ -2383,25 +2385,14 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                       />
                     ) : null}
                     {props.settlementSupported ? (
-                      <SharedTooltipTrigger
-                        side="right"
-                        render={
-                          <button
-                            type="button"
-                            aria-label={gt`Settle thread`}
-                            onClick={handleSettleClick}
-                            onPointerDown={handleActionPointerDown}
-                            className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-transparent px-1.5 text-xs text-muted-foreground/60 hover:text-foreground"
-                          />
-                        }
-                        label={
-                          <>
-                            <T>Settle thread</T> ⌘⇧S
-                          </>
-                        }
+                      <RowActionButton
+                        label={gt`Settle thread`}
+                        onClick={handleSettleClick}
+                        onPointerDown={handleActionPointerDown}
                       >
-                        <CheckIcon className="size-3.5" />
-                      </SharedTooltipTrigger>
+                        <CheckIcon aria-hidden className="size-3" />
+                        <T>Settle</T>
+                      </RowActionButton>
                     ) : null}
                   </span>
                 ) : null}

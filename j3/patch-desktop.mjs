@@ -48,4 +48,28 @@ retoucher(
     "yield* electronApp.setName(`${environment.branding.baseName} ${environment.branding.stageLabel}`);",
     'yield* electronApp.setName("J3 Code");',
   ],
+  // Fenêtre en verre dépoli : seul un thème au fond transparent (j3-verre) laisse voir le bureau.
+  [
+    '...environment.platform === "darwin" ? { disableAutoHideCursor: true } : {},\n\t\t\tbackgroundColor: getInitialWindowBackgroundColor(shouldUseDarkColors),',
+    '...environment.platform === "darwin" ? { disableAutoHideCursor: true } : {},\n\t\t\tvibrancy: "under-window",\n\t\t\tvisualEffectState: "active",\n\t\t\tbackgroundColor: "#00000000",',
+  ],
+  ["window.setBackgroundColor(getInitialWindowBackgroundColor(shouldUseDarkColors));", ""],
+  [
+    "backgroundColor: window.getBackgroundColor(),",
+    'vibrancy: "under-window", visualEffectState: "active", backgroundColor: "#00000000",',
+  ],
+  // Sans taille enregistrée, la fenêtre prend presque tout l'écran, avec une marge autour.
+  [
+    "function resolveInitialMainWindowBounds(",
+    `function tailleOuvertureJ3() {
+	const { x, y, width, height } = electron.screen.getPrimaryDisplay().workArea;
+	const l = Math.round(width * 0.88), h = Math.round(height * 0.9);
+	return { x: x + Math.round((width - l) / 2), y: y + Math.round((height - h) / 2), width: l, height: h };
+}
+function resolveInitialMainWindowBounds(`,
+  ],
+  [
+    "...initialBounds,",
+    "...initialBounds === DEFAULT_MAIN_WINDOW_SIZE ? tailleOuvertureJ3() : initialBounds,",
+  ],
 );

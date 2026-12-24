@@ -1,22 +1,25 @@
 #!/usr/bin/env bash
-# Applique j3/themes/j3.json à l'app ouverte, sans rien refabriquer.
-#   theme.sh --reprendre   fait l'inverse : ramène dans le dépôt un thème modifié depuis l'app
+# Applique les thèmes de j3/themes à l'app ouverte, sans rien refabriquer. Le choix se fait dans Réglages > Apparence.
+#   theme.sh --reprendre   fait l'inverse : ramène dans le dépôt les thèmes modifiés depuis l'app
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/commun.sh"
-depot="$J3_DEPOT/j3/themes/j3.json"
-actif="$J3_DONNEES/userdata/themes/j3.json"
+actifs="$J3_DONNEES/userdata/themes"
 ident="$J3_DONNEES/userdata/environment-id"
 
-mkdir -p "$(dirname "$actif")"
-# Le thème masque l'icône du Mac local, il lui faut donc l'identifiant de cette machine.
+mkdir -p "$actifs"
+# Les thèmes masquent l'icône du Mac local, il leur faut donc l'identifiant de cette machine.
 [[ -s "$ident" ]] || uuidgen | tr '[:upper:]' '[:lower:]' | tr -d '\n' > "$ident"
 id="$(tr -d '[:space:]' < "$ident")"
 
-if [[ "${1:-}" == --reprendre ]]; then
-  sed "s/$id/__LOCAL_ENVIRONMENT_ID__/g" "$actif" > "$depot.tmp" && mv "$depot.tmp" "$depot"
-  echo "Thème de l'app repris dans le dépôt"
-else
-  node -e 'JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"))' "$depot"
-  sed "s/__LOCAL_ENVIRONMENT_ID__/$id/g" "$depot" > "$actif.tmp" && mv "$actif.tmp" "$actif"
-  echo "Thème appliqué"
-fi
+for depot in "$J3_DEPOT"/j3/themes/*.json; do
+  actif="$actifs/$(basename "$depot")"
+  if [[ "${1:-}" == --reprendre ]]; then
+    [[ -e "$actif" ]] || continue
+    sed "s/$id/__LOCAL_ENVIRONMENT_ID__/g" "$actif" > "$depot.tmp" && mv "$depot.tmp" "$depot"
+    echo "$(basename "$depot" .json) : repris de l'app dans le dépôt"
+  else
+    node -e 'JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"))' "$depot"
+    sed "s/__LOCAL_ENVIRONMENT_ID__/$id/g" "$depot" > "$actif.tmp" && mv "$actif.tmp" "$actif"
+    echo "$(basename "$depot" .json) : appliqué"
+  fi
+done

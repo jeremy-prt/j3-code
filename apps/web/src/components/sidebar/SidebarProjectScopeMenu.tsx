@@ -6,7 +6,14 @@ import type {
   ResolvedKeybindingsConfig,
 } from "@t3tools/contracts";
 import { part, plural, T, useGT } from "gt-react";
-import { CheckIcon, FolderIcon, FolderPlusIcon, ListFilterIcon, SettingsIcon } from "lucide-react";
+import {
+  CheckIcon,
+  FolderIcon,
+  FolderPlusIcon,
+  ListFilterIcon,
+  SettingsIcon,
+  SquarePenIcon,
+} from "lucide-react";
 import {
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
@@ -26,7 +33,12 @@ import { ProjectRowActions } from "../ProjectComboboxRow";
 import { ProjectEnvironmentBadge } from "../ProjectEnvironmentBadge";
 import { ProjectFavicon } from "../ProjectFavicon";
 import { isProjectPinShortcut, ProjectPinButton } from "../ProjectPinButton";
-import { ADD_PROJECT_SCOPE_ITEM_VALUE, reduceSidebarProjectScopeMenuState } from "../Sidebar.logic";
+import {
+  ADD_PROJECT_SCOPE_ITEM_VALUE,
+  reduceSidebarProjectScopeMenuState,
+  START_SCRATCH_SCOPE_ITEM_VALUE,
+} from "../Sidebar.logic";
+import { useScratchProject } from "~/hooks/useScratchProject";
 import { useVirtualizedCombobox, VirtualizedComboboxList } from "../VirtualizedComboboxList";
 import { Button } from "../ui/button";
 import {
@@ -138,12 +150,19 @@ export function SidebarProjectScopeMenu({
   // Safari may click after Ctrl+click opens settings; suppress that selection until the picker reopens.
   const suppressNextScopeChangeRef = useRef(false);
 
+  // J3 : « Partir de zéro » est toujours proposé : tant que son projet n'existe pas, il le crée.
+  const { scratchEnvironmentId, startScratchThread } = useScratchProject();
+  const scratchKeys = scopeGroups
+    .filter((project) => project.isScratch)
+    .map((project) => project.projectKey);
+  const scratchTarget = scratchKeys.length === 0 ? scratchEnvironmentId(null) : null;
   // Keeping string keys available while closed lets Base UI track selectedIndex before open
   // without allocating row maps or search sets.
   const baseKeys: readonly string[] = [
     ADD_PROJECT_SCOPE_ITEM_VALUE,
+    ...(scratchTarget === null ? scratchKeys : [START_SCRATCH_SCOPE_ITEM_VALUE]),
     ALL_PROJECTS_SCOPE_VALUE,
-    ...scopeGroups.map((project) => project.projectKey),
+    ...scopeGroups.filter((project) => !project.isScratch).map((project) => project.projectKey),
   ];
   const projectGroupByScopeKey: ReadonlyMap<string, SidebarProjectSnapshot> = hasPopupContent
     ? new Map(scopeGroups.map((project) => [project.projectKey, project] as const))
@@ -170,7 +189,11 @@ export function SidebarProjectScopeMenu({
     !hasPopupContent || normalizedQuery.length === 0
       ? orderedKeys
       : orderedKeys.filter((key) => {
-          if (key === ALL_PROJECTS_SCOPE_VALUE || key === ADD_PROJECT_SCOPE_ITEM_VALUE) {
+          if (
+            key === ALL_PROJECTS_SCOPE_VALUE ||
+            key === ADD_PROJECT_SCOPE_ITEM_VALUE ||
+            key === START_SCRATCH_SCOPE_ITEM_VALUE
+          ) {
             return false;
           }
           const project = projectGroupByScopeKey.get(key);
@@ -182,6 +205,7 @@ export function SidebarProjectScopeMenu({
 
   const labelForKey = (key: string) => {
     if (key === ADD_PROJECT_SCOPE_ITEM_VALUE) return gt`Add project`;
+    if (key === START_SCRATCH_SCOPE_ITEM_VALUE) return gt`No project`;
     if (key === ALL_PROJECTS_SCOPE_VALUE) return gt`All projects`;
     return projectGroupByScopeKey.get(key)?.displayName ?? key;
   };
@@ -206,6 +230,11 @@ export function SidebarProjectScopeMenu({
     if (key === ADD_PROJECT_SCOPE_ITEM_VALUE) {
       dispatchMenu({ type: "open-changed", open: false });
       onOpenAddProject();
+      return;
+    }
+    if (key === START_SCRATCH_SCOPE_ITEM_VALUE) {
+      dispatchMenu({ type: "open-changed", open: false });
+      if (scratchTarget !== null) void startScratchThread(scratchTarget);
       return;
     }
     if (key === ALL_PROJECTS_SCOPE_VALUE) {
@@ -256,6 +285,7 @@ export function SidebarProjectScopeMenu({
         if (!key) return;
         if (
           key !== ADD_PROJECT_SCOPE_ITEM_VALUE &&
+          key !== START_SCRATCH_SCOPE_ITEM_VALUE &&
           key !== ALL_PROJECTS_SCOPE_VALUE &&
           eventDetails.event instanceof MouseEvent &&
           eventDetails.event.shiftKey
@@ -380,7 +410,9 @@ export function SidebarProjectScopeMenu({
           aria-label={gt`Projects`}
           renderItem={(key, index) => {
             const label = labelForKey(key);
-            if (key === ADD_PROJECT_SCOPE_ITEM_VALUE) {
+            if (key === ADD_PROJECT_SCOPE_ITEM_VALUE || key === START_SCRATCH_SCOPE_ITEM_VALUE) {
+              const ActionIcon =
+                key === ADD_PROJECT_SCOPE_ITEM_VALUE ? FolderPlusIcon : SquarePenIcon;
               return (
                 <ComboboxItem
                   key={key}
@@ -390,7 +422,7 @@ export function SidebarProjectScopeMenu({
                   hideIndicator
                   value={key}
                 >
-                  <FolderPlusIcon className="size-4 shrink-0" />
+                  <ActionIcon className="size-4 shrink-0" />
                   <span className="min-w-0 truncate text-sm">{label}</span>
                   {/* Keeps "Add project" as tall as the project rows. */}
                   <span className="ml-auto size-7 shrink-0 sm:size-6" />

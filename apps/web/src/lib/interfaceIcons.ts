@@ -173,7 +173,7 @@ export {
   ChatCircleIcon as MessageCircle,
   ChatCircleIcon as MessageCircleIcon,
   ChatCircleIcon as MessageCircleQuestionIcon,
-  ChatIcon as MessageSquareDashedIcon,
+  NotePencilIcon as MessageSquareDashedIcon,
   ChatIcon as MessageSquareIcon,
   ChatIcon as MessageSquareOffIcon,
   ChatTeardropIcon as MessageSquarePlusIcon,

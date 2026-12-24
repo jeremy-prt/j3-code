@@ -4,7 +4,7 @@ import {
   isProjectFaviconFallbackUrl,
 } from "@t3tools/shared/projectFavicon";
 import type { ProjectIconOverride, ThreadGroup } from "@t3tools/contracts";
-import { FolderCodeIcon, ListTreeIcon } from "lucide-react";
+import { FolderCodeIcon, ListTreeIcon, SquarePenIcon } from "lucide-react";
 import type { ComponentType, ReactNode } from "react";
 import { createElement, lazy, Suspense, useState } from "react";
 import { useAtomValue } from "@effect/atom-react";
@@ -61,6 +61,10 @@ function renderExplicitProjectIcon(
     return (
       <ProjectFaviconFallback className={className} icon={FolderCodeIcon} emoji={icon.emoji} />
     );
+  }
+  // J3 : « Partir de zéro » prend le crayon, comme dans Claude. Le serveur enregistre l'icône d'origine.
+  if (icon?.kind === "lucide" && icon.name === "message-square-dashed") {
+    return <SquarePenIcon aria-hidden className={cn("size-3.5 shrink-0", className)} />;
   }
   if (icon?.kind === "lucide") {
     const colorClassName = projectIconColorClassName(icon.color);

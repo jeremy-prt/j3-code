@@ -1222,6 +1222,26 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   padding-right: max(env(safe-area-inset-right), 0px);
 }
 
+/* J3 : un nom d'onglet trop long continue sous la croix (24px : l'écart et la croix), et s'efface dès qu'elle s'affiche. */
+@utility tab-title-fade {
+  flex-shrink: 0;
+  width: calc(100% + 24px);
+  overflow: hidden;
+  text-align: left;
+  white-space: nowrap;
+  mask-image: linear-gradient(to right, black calc(100% - 14px), transparent);
+
+  [data-active-tab="true"] &,
+  [data-active-tab]:hover &,
+  [data-active-tab]:has([data-tab-close]:focus-visible) & {
+    mask-image: linear-gradient(to right, black calc(100% - 26px), transparent calc(100% - 16px));
+  }
+
+  @media (pointer: coarse) {
+    mask-image: linear-gradient(to right, black calc(100% - 26px), transparent calc(100% - 16px));
+  }
+}
+
 /* Grain texture for chrome surfaces that float above the body (see the
    --surface-grain note). Layered over the element's background-color, so it
    composes with bg-* utilities. */
@@ -3062,4 +3082,10 @@ code {
       var(--background)
     );
   }
+}
+
+/* Un bouton de ligne porte déjà son libellé : la fiche du fil s'efface tant qu'on le vise. */
+body:has([data-row-action]:hover) [data-slot="tooltip-popup"] {
+  opacity: 0;
+  pointer-events: none;
 }

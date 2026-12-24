@@ -1,15 +1,7 @@
 import { memo, useRef, useState, type ReactNode, type KeyboardEvent } from "react";
 import { flushSync } from "react-dom";
 import { useGT } from "gt-react";
-import {
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  ImageIcon,
-  MessageSquarePlusIcon,
-  PencilIcon,
-  TextIcon,
-  XIcon,
-} from "lucide-react";
+import { ImageIcon, MessageSquarePlusIcon, PencilIcon, TextIcon, XIcon } from "lucide-react";
 import { cn } from "~/lib/utils";
 import { Button } from "../ui/button";
 import { Dialog, DialogPopup, DialogTitle } from "../ui/dialog";
@@ -27,7 +19,9 @@ import {
   SnapShotContentsButton,
   snapShotAccessibilityDetails,
 } from "./SnapShotAttachmentDetails";
-import { createImageFlight, thumbnailAt } from "../j3/imageFlight";
+import { ImageArrow, ImageHeader, ImageNames } from "../j3/ImageGallery";
+import { createImageFlight, createSwipe, thumbnailAt } from "../j3/imageFlight";
+import { useStableCallback } from "~/hooks/useStableCallback";
 import { ZoomableImage, type ZoomableImageHandle } from "./ZoomableImage";
 import {
   type EditedImage,
@@ -137,7 +131,8 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
   onAttachFile,
 }: ExpandedImageDialogProps) {
   const gt = useGT();
-  const [imageOffset, setImageOffset] = useState(0);
+  const [index, setIndex] = useState(preview.index);
+  const [fittedIndex, setFittedIndex] = useState<number | null>(null);
   const [failedImageSrc, setFailedImageSrc] = useState<string | null>(null);
   const [accessibilityDetailsSrc, setAccessibilityDetailsSrc] = useState<string | null>(null);
   const zoomableImageRef = useRef<ZoomableImageHandle>(null);
@@ -162,17 +157,14 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
     const { target, focusVisible } = returnFocus;
     if (target?.isConnected) target.focus({ preventScroll: true, focusVisible });
   };
-  const [flight] = useState(() => (thumbnail ? createImageFlight(thumbnail) : null));
-  const close = () => {
-    if (flight && imageOffset === 0) flight.leave(finishClose);
-    else finishClose();
-  };
+  const [flight] = useState(() =>
+    createImageFlight(thumbnail ?? null, preview.index, preview.images.length),
+  );
+  const close = () => flight.leave(finishClose);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   // Only a press that starts and ends on the empty area closes; a drag across it does not.
   const emptyAreaPressRef = useRef(false);
   const imageCount = preview.images.length;
-  const index =
-    imageCount > 0 ? (((preview.index + imageOffset) % imageCount) + imageCount) % imageCount : 0;
   const previewItem = preview.images[index];
   const editedImage = editedImages[index];
   const item =
@@ -222,13 +214,17 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
     if (!editStatus.saving) exitEdit();
   };
 
-  const navigateImage = (direction: -1 | 1) => {
-    if (editing) {
-      if (editStatus.dirty) return;
-      exitEdit();
-    }
-    setImageOffset((current) => current + direction);
+  // J3 : une bande d'images avec un début et une fin, comme les vignettes du chat.
+  const canShow = (next: number) =>
+    next >= 0 && next < imageCount && !(editing && editStatus.dirty);
+  const showImage = (next: number) => {
+    if (next === index || !canShow(next)) return;
+    if (editing) exitEdit();
+    flight.depart(next);
+    setIndex(next);
   };
+  const showImageStable = useStableCallback((direction: -1 | 1) => showImage(index + direction));
+  const [swipe] = useState(() => createSwipe(showImageStable));
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.defaultPrevented || isContextMenuOpen() || event.target instanceof HTMLVideoElement)
@@ -242,13 +238,13 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
     if (event.key === "ArrowLeft") {
       event.preventDefault();
       event.stopPropagation();
-      navigateImage(-1);
+      showImage(index - 1);
       return;
     }
     if (event.key !== "ArrowRight") return;
     event.preventDefault();
     event.stopPropagation();
-    navigateImage(1);
+    showImage(index + 1);
   };
 
   if (!item) return null;
@@ -293,10 +289,17 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
         mediaControlsPlacement="inside"
         showCloseButton={false}
         bottomStickOnMobile={false}
-        data-image-flight={flight ? "" : undefined}
-        className="row-start-1 h-full max-h-[92vh] w-[92vw] max-w-[92vw] items-center justify-center overflow-visible [--media-width:92vw] [--media-height:min(calc((100vh-var(--native-titlebar-height,0px))*0.86),calc(100vh-var(--native-titlebar-height,0px)-160px))] sm:[--media-width:calc(92vw-96px)]"
+        data-image-flight={flight.fromThumbnail ? "" : undefined}
+        className="row-start-1 h-full max-h-none w-full max-w-none items-center justify-center overflow-visible [--media-width:92vw] [--media-height:min(calc((100vh-var(--native-titlebar-height,0px))*0.86),calc(100vh-var(--native-titlebar-height,0px)-160px))] sm:[--media-width:calc(92vw-96px)]"
         onKeyDown={onKeyDown}
-        initialFocus={closeButtonRef}
+        onWheel={(event) => {
+          const zoomed = event.target instanceof Element && event.target.closest('[role="region"]');
+          if (!editing && !(zoomed && zoomed.scrollWidth > zoomed.clientWidth)) swipe(event);
+        }}
+        // J3 : sans cadre autour de la croix quand on navigue aux flèches.
+        initialFocus={() =>
+          closeButtonRef.current?.closest<HTMLElement>('[data-slot="dialog-popup"]') ?? true
+        }
         finalFocus={() => returnFocus.target}
         onPointerDown={(event) => {
           emptyAreaPressRef.current = event.target === event.currentTarget;
@@ -327,35 +330,39 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
             </Button>
           </div>
         )}
-        {imageCount > 1 && (
+        <div
+          data-media-chrome=""
+          className={cn(
+            "absolute end-0 top-0 z-20 flex max-w-full items-center gap-1",
+            editing && "invisible",
+          )}
+        >
+          <span className="sr-only" aria-live="polite" aria-atomic="true">
+            {item.name}
+          </span>
           <Button
             type="button"
+            ref={closeButtonRef}
             size="icon"
-            variant="media-navigation"
-            data-media-chrome=""
-            className="left-0 top-auto bottom-0 translate-y-0 sm:top-1/2 sm:bottom-auto sm:-translate-y-1/2"
-            aria-label={gt`Previous media`}
-            disabled={editing && editStatus.dirty}
-            onClick={() => navigateImage(-1)}
+            variant="media-action"
+            onClick={close}
+            aria-label={isVideo ? gt`Close video preview` : gt`Close image preview`}
           >
-            <ChevronLeftIcon className="size-5" />
+            <XIcon aria-hidden="true" />
           </Button>
-        )}
+        </div>
         <MediaActions source={actionsSource} showTooltip={false}>
-          <div className="relative isolate z-10 flex max-h-full max-w-[var(--media-width)] flex-col items-center">
-            <div
-              data-media-chrome=""
-              className={cn(
-                "mb-2 flex w-full min-w-[min(14rem,var(--media-width))] items-center gap-2 contain-inline-size",
-                editing && "invisible",
-              )}
+          <div
+            data-image-slide=""
+            className="relative isolate z-10 flex max-h-full max-w-[var(--media-width)] flex-col items-center"
+          >
+            <ImageHeader
+              name={item.name}
+              index={index}
+              count={imageCount}
+              ready={isVideo || imageUnavailable || fittedIndex === index}
+              hidden={editing}
             >
-              <span className="sr-only" aria-live="polite" aria-atomic="true">
-                {item.name}
-              </span>
-              <span className="me-auto text-sm font-medium text-white/90 tabular-nums">
-                {imageCount > 1 ? `${index + 1}/${imageCount}` : null}
-              </span>
               {accessibilityDetails && item.source ? (
                 <SharedTooltipTrigger
                   render={
@@ -400,7 +407,7 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
                       disabled={showingAccessibilityDetails || imageUnavailable}
                       onClick={() => setEditing(true)}
                       size="icon"
-                      variant="media-action"
+                      variant="media-close"
                     />
                   }
                   label={gt`Draw on image`}
@@ -408,17 +415,7 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
                   <PencilIcon aria-hidden="true" />
                 </SharedTooltipTrigger>
               ) : null}
-              <Button
-                type="button"
-                ref={closeButtonRef}
-                size="icon"
-                variant="media-action"
-                onClick={close}
-                aria-label={isVideo ? gt`Close video preview` : gt`Close image preview`}
-              >
-                <XIcon aria-hidden="true" />
-              </Button>
-            </div>
+            </ImageHeader>
             {item.type === "video" ? (
               <ExpandedVideo key={index} item={item} />
             ) : showingAccessibilityDetails ? (
@@ -444,7 +441,12 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
                 src={item.src}
                 name={item.name}
                 mimeType={itemMimeType(item)}
-                onFitted={flight && imageOffset === 0 ? flight.arrive : undefined}
+                onFitted={(image) => {
+                  setFittedIndex(index);
+                  flight.arrive(image);
+                }}
+                // J3 : la place des noms sous l'image.
+                reservedHeight={imageCount > 1 ? 232 : 160}
                 onError={() => {
                   setFailedImageSrc(item.src);
                   setEditing(false);
@@ -468,18 +470,27 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
           </div>
         </MediaActions>
         {imageCount > 1 && (
-          <Button
-            type="button"
-            size="icon"
-            variant="media-navigation"
-            data-media-chrome=""
-            className="right-0 top-auto bottom-0 translate-y-0 sm:top-1/2 sm:bottom-auto sm:-translate-y-1/2"
-            aria-label={gt`Next media`}
-            disabled={editing && editStatus.dirty}
-            onClick={() => navigateImage(1)}
-          >
-            <ChevronRightIcon className="size-5" />
-          </Button>
+          <>
+            <ImageArrow
+              side="left"
+              label={gt`Previous media`}
+              disabled={!canShow(index - 1)}
+              onClick={() => showImage(index - 1)}
+            />
+            <ImageArrow
+              side="right"
+              label={gt`Next media`}
+              disabled={!canShow(index + 1)}
+              onClick={() => showImage(index + 1)}
+            />
+            {editing ? null : (
+              <ImageNames
+                names={preview.images.map((image) => image.name)}
+                index={index}
+                onSelect={showImage}
+              />
+            )}
+          </>
         )}
       </DialogPopup>
     </Dialog>

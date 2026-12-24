@@ -1,3 +1,5 @@
+import { ID_RETOUR } from "../j3/menuSlash.logic";
+
 export function resolveComposerMenuActiveItemId(input: {
   items: ReadonlyArray<{ id: string }>;
   highlightedItemId: string | null;
@@ -16,5 +18,6 @@ export function resolveComposerMenuActiveItemId(input: {
     return input.highlightedItemId;
   }
 
-  return input.items[0]?.id ?? null;
+  // Une section ouverte commence sur sa première entrée, pas sur la ligne de retour.
+  return (input.items.find((item) => item.id !== ID_RETOUR) ?? input.items[0])?.id ?? null;
 }

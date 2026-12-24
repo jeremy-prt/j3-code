@@ -1,4 +1,4 @@
-import { ArrowElbowDownLeftIcon } from "@phosphor-icons/react";
+import { ArrowUpIcon } from "@phosphor-icons/react";
 import {
   memo,
   useEffect,
@@ -518,7 +518,7 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
           <CheckIcon className="size-4" aria-hidden="true" />
         ) : (
           // Queue and steer keep the same key as a normal send, like Claude; the tooltip says which.
-          <ArrowElbowDownLeftIcon size={17} weight="bold" aria-hidden="true" />
+          <ArrowUpIcon size={17} weight="bold" aria-hidden="true" />
         )}
       </span>
     </button>

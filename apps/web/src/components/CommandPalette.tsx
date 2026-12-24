@@ -140,6 +140,7 @@ import { useAtomCommand } from "../state/use-atom-command";
 import { useOrchestrationCommand } from "../state/use-orchestration-command";
 import { useAtomQueryRunner } from "../state/use-atom-query-runner";
 import { useScratchProject } from "../hooks/useScratchProject";
+import { useSelectionInitiale } from "./j3/useSelectionInitiale";
 import { useWorkflowEnvironmentIds } from "./workflows/useWorkflowEnvironmentIds";
 import { useStartTriage } from "../hooks/useStartTriage";
 import { pickTriageEnvironment } from "../lib/triageTarget";
@@ -221,7 +222,6 @@ import {
   buildLinkedThreadActionItems,
   buildCommandPaletteRows,
   enumerateCommandPaletteItems,
-  newThreadNoProjectIndex,
   findHighlightedCommandPaletteItem,
   type CommandPaletteActionItem,
   type CommandPaletteOpenIntent,
@@ -1141,18 +1141,8 @@ function OpenCommandPaletteDialog(props: {
       });
       if (scratchTargetEnvironmentId === null) return projectItems;
 
-      const noProjectIndex = newThreadNoProjectIndex(
-        projectPickerEntries.map(({ group, targetProject, isPreferred }) => ({
-          isScratch: isScratchProject(
-            targetProject,
-            scratchWorkspaceRootFor(targetProject.environmentId),
-          ),
-          pinned: group.pinned,
-          isPreferred,
-        })),
-      );
       return [
-        ...projectItems.slice(0, noProjectIndex),
+        // J3 : « Partir de zéro » reste en premier, jamais entre deux projets.
         {
           kind: "action" as const,
           value: NEW_THREAD_NO_PROJECT_VALUE,
@@ -1162,12 +1152,23 @@ function OpenCommandPaletteDialog(props: {
           shortcutCommand: "chat.newWithoutProject" as const,
           run: () => startScratchThread(scratchTargetEnvironmentId),
         },
-        ...projectItems.slice(noProjectIndex),
+        ...projectItems,
       ];
     })(),
     rowOrderKey("new-thread-in"),
     true,
   );
+  // J3 : la ligne d'où l'on vient, le projet du chat affiché ou « Partir de zéro ».
+  const currentPickerEntry =
+    currentProjectId === null ? undefined : projectPickerEntries.find((entry) => entry.isPreferred);
+  const currentThreadItemValue = !currentPickerEntry
+    ? null
+    : isScratchProject(
+          currentPickerEntry.targetProject,
+          scratchWorkspaceRootFor(currentPickerEntry.targetProject.environmentId),
+        )
+      ? NEW_THREAD_NO_PROJECT_VALUE
+      : `new-thread-in:${currentPickerEntry.targetProject.environmentId}:${currentPickerEntry.targetProject.id}`;
   // Root search suggestions copy these numbers; the picker renumbers its shown rows below.
   const projectJumpItems = new Map(
     enumerateCommandPaletteItems(
@@ -3095,6 +3096,19 @@ function OpenCommandPaletteDialog(props: {
   const autoHighlightsFirstRow =
     !isBrowsing && !isRemoteProjectCloneFlow && newProjectFlow === null;
 
+  // J3 : la liste des projets s'ouvre sur la ligne d'où l'on vient.
+  const initialItemIndex =
+    paletteMode === "submenu" &&
+    query === "" &&
+    resultRows.itemValues.includes(NEW_THREAD_NO_PROJECT_VALUE)
+      ? resultRows.itemValues.findIndex((value) => value === currentThreadItemValue)
+      : -1;
+  const initialItemValue = resultRows.itemValues[initialItemIndex] ?? null;
+  useSelectionInitiale(initialItemValue === null ? null : initialItemIndex, () => {
+    highlightClearedRef.current = false;
+    setHighlightedItemValue(resultRows.itemValues[0] ?? null);
+  });
+
   const inputPlaceholder =
     workspaceFolder !== null
       ? gt`Choose a workspace folder`
@@ -3389,7 +3403,7 @@ function OpenCommandPaletteDialog(props: {
     if (event.key === "Enter" && !event.nativeEvent.isComposing && event.keyCode !== 229) {
       const highlightedItem = findHighlightedCommandPaletteItem(
         displayedGroups,
-        highlightedItemValue ?? firstItemValue ?? null,
+        highlightedItemValue ?? initialItemValue ?? firstItemValue ?? null,
       );
       if (highlightedItem) {
         (event as typeof event & { preventBaseUIHandler?: () => void }).preventBaseUIHandler?.();
@@ -3779,7 +3793,7 @@ function OpenCommandPaletteDialog(props: {
         <CommandPaletteVirtualizedResults
           rows={resultRows.rows}
           listRef={resultListRef}
-          highlightedItemValue={highlightedItemValue}
+          highlightedItemValue={highlightedItemValue ?? initialItemValue}
           pendingItemValue={pendingBrowseItemValue}
           isActionsOnly={isActionsOnly}
           keybindings={keybindings}

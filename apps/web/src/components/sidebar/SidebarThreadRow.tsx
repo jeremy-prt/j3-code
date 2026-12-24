@@ -45,6 +45,7 @@ import type { TimestampFormat } from "@t3tools/contracts/settings";
 import {
   AlarmClockIcon,
   AlarmClockOffIcon,
+  ArchiveIcon,
   ArrowRightLeftIcon,
   BotIcon,
   CheckIcon,
@@ -732,6 +733,33 @@ function RowActionButton(props: {
   );
 }
 
+/** Icon-only row button with its name in a tooltip, for rows that offer two actions. */
+function RowIconButton(props: {
+  label: string;
+  onClick: (event: ReactMouseEvent) => void;
+  onPointerDown: ComponentProps<"button">["onPointerDown"];
+  children: ReactNode;
+}) {
+  return (
+    <SharedTooltipTrigger
+      side="top"
+      label={props.label}
+      render={
+        <button
+          type="button"
+          data-row-action
+          aria-label={props.label}
+          onClick={props.onClick}
+          onPointerDown={props.onPointerDown}
+          className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center self-center rounded-md text-sidebar-muted-foreground outline-none transition-colors hover:bg-foreground/12 hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset active:bg-foreground/20"
+        />
+      }
+    >
+      {props.children}
+    </SharedTooltipTrigger>
+  );
+}
+
 const TOP_STATUS_ICONS = {
   connection: UnplugIcon,
   working: CircleDashedIcon,
@@ -973,6 +1001,7 @@ type SidebarThreadRowProps = {
     event: PointerEvent,
   ) => void;
   onUnsettle: (threadRef: ScopedThreadRef) => void;
+  onArchive: (threadRef: ScopedThreadRef, title: string) => void;
   onSnooze: (threadRef: ScopedThreadRef, preset: Pick<SnoozePreset, "snoozedUntil">) => void;
   onUnsnooze: (threadRef: ScopedThreadRef) => void;
   onUnpin: (threadRef: ScopedThreadRef) => void;
@@ -1063,6 +1092,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     onThreadActivate,
     onThreadClick,
     onUnsettle,
+    onArchive,
     onUnsnooze,
     onUnpin,
     onAcknowledgeWoke,
@@ -1271,6 +1301,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     event.preventDefault();
     event.stopPropagation();
     onUnsettle(threadRef);
+  };
+  const handleArchiveClick = (event: ReactMouseEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    onArchive(threadRef, thread.title);
   };
   const handleUnsnoozeClick = (event: ReactMouseEvent) => {
     event.preventDefault();
@@ -2214,14 +2249,22 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                       />
                     ) : null}
                     {!props.settlementSupported ? null : variantAction === "unsettle" ? (
-                      <RowActionButton
-                        label={gt`Un-settle thread`}
-                        onClick={handleUnsettleClick}
-                        onPointerDown={handleActionPointerDown}
-                      >
-                        <Undo2Icon aria-hidden className="size-3" />
-                        <T>Un-settle</T>
-                      </RowActionButton>
+                      <>
+                        <RowIconButton
+                          label={gt`Un-settle thread`}
+                          onClick={handleUnsettleClick}
+                          onPointerDown={handleActionPointerDown}
+                        >
+                          <Undo2Icon aria-hidden className="size-3.5" />
+                        </RowIconButton>
+                        <RowIconButton
+                          label={gt`Archive thread`}
+                          onClick={handleArchiveClick}
+                          onPointerDown={(event) => event.stopPropagation()}
+                        >
+                          <ArchiveIcon aria-hidden className="size-3.5" />
+                        </RowIconButton>
+                      </>
                     ) : (
                       <RowActionButton
                         label={gt`Settle thread`}

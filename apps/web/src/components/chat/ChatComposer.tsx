@@ -156,6 +156,14 @@ import { ComposerStashBadge } from "./ComposerStashBadge";
 import { ComposerStashMenu } from "./ComposerStashMenu";
 import { useComposerTriggerState } from "./useComposerTriggerState";
 import { useComposerMenuItems } from "./useComposerMenuItems";
+import {
+  CLE_USAGE_SKILLS,
+  noterSkill,
+  USAGE_DE_DEPART,
+  UsageSkills,
+  type SectionSlash,
+} from "../j3/menuSlash.logic";
+import { writeLocalStorageValue } from "../../hooks/useLocalStorage";
 import { useComposerMultilinePrompt } from "./useComposerMultilinePrompt";
 import {
   type QueuedAttachmentContextBinding,
@@ -1521,6 +1529,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     composerPreviewAnnotations.length === 0 &&
     composerReviewComments.length === 0;
   const linkedEnvironments = useLinkedEnvironments(environmentId);
+  const [slashSection, setSlashSection] = useState<SectionSlash | null>(null);
+  if (slashSection !== null && composerTrigger?.kind !== "slash-command") setSlashSection(null);
   const {
     items: composerMenuItems,
     isLoading: isComposerMenuLoading,
@@ -1540,6 +1550,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     freshSessionAvailable: props.onFreshSession !== undefined,
     compactSlashCommandAvailable,
     slashCommandAtPromptStart,
+    slashSection,
     selectedProvider,
     selectedProviderSkills:
       composerTrigger &&
@@ -2610,6 +2621,20 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     });
     const { snapshot, trigger } = resolveActiveComposerTrigger();
     if (!trigger) return;
+    if (item.type === "menu-section") {
+      setSlashSection(item.section);
+      setComposerHighlightedItemId(null);
+      return;
+    }
+    if (item.type === "skill" || item.type === "provider-slash-command") {
+      const nom = item.type === "skill" ? item.skill.name : item.command.name;
+      writeLocalStorageValue(
+        CLE_USAGE_SKILLS,
+        (usage) => noterSkill(usage, nom, Date.now()),
+        USAGE_DE_DEPART,
+        UsageSkills,
+      );
+    }
     if (item.type === "path") {
       if (!isPathSuggestionCurrent(item.searchTarget, trigger, environmentId, gitCwd)) return;
       const replacement = `${serializeComposerFileLink(item.path)} `;

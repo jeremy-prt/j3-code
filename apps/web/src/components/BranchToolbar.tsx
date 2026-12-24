@@ -294,7 +294,12 @@ const RunContextSelector = memo(function RunContextSelector({
     envLocked || (mode === "machine" ? !showMachineMenu : envModeLocked || !showWorkspaceMenu);
   const showEnvironmentIndicator = mode === "machine" || (mode === "toolbar" && showToolbarMachine);
   const machineLabel = autoEnvironmentLabel ?? activeEnvironment?.label ?? gt`Run on`;
-  const context = showEnvironmentIndicator ? machineLabel : workspaceLabel;
+  const showsWorkspaceBadge = mode === "machine" && (badgeWorkspaceMode || !offersWorkspaceModes);
+  const context = !showEnvironmentIndicator
+    ? workspaceLabel
+    : badgeWorkspaceMode
+      ? `${machineLabel} · ${workspaceLabel}`
+      : machineLabel;
   const panelLabel = isPanel ? gt`Run context: ${{ context }}` : undefined;
   const workspacePath =
     forceNewWorktree || (effectiveEnvMode === "worktree" && !activeWorktreePath)
@@ -312,7 +317,7 @@ const RunContextSelector = memo(function RunContextSelector({
         isPanel
           ? forceNewWorktree
             ? gt`Each model starts in its own worktree.`
-            : (workspacePath ?? workspaceLabel)
+            : [workspaceLabel, workspacePath].filter(Boolean).join(" · ")
           : workspaceLabel
       }
     >
@@ -322,7 +327,7 @@ const RunContextSelector = memo(function RunContextSelector({
   const environmentIcon = (
     <SharedTooltipTrigger
       render={<span className="relative inline-flex shrink-0" />}
-      label={badgeWorkspaceMode ? `${machineLabel} · ${workspaceLabel}` : machineLabel}
+      label={machineLabel}
     >
       {autoEnvironmentLabel ? (
         <ScaleIcon
@@ -338,13 +343,6 @@ const RunContextSelector = memo(function RunContextSelector({
           }
         />
       )}
-      {badgeWorkspaceMode ? (
-        <WorkspaceIcon
-          className="absolute -end-1 -bottom-1 size-2.5 rounded-xs bg-popover text-muted-foreground"
-          strokeWidth={2.5}
-          aria-hidden="true"
-        />
-      ) : null}
     </SharedTooltipTrigger>
   );
   const icon = showEnvironmentIndicator ? environmentIcon : workspaceIcon;
@@ -360,7 +358,13 @@ const RunContextSelector = memo(function RunContextSelector({
           workspaceLabel
         )}
       </ComposerContextLabel>
-      {mode === "machine" && !offersWorkspaceModes ? workspaceIcon : null}
+      {/* J3 : à droite, le dossier du projet ou un worktree. */}
+      {showsWorkspaceBadge ? (
+        <span className="ms-auto flex shrink-0 items-center gap-1.5 font-normal text-muted-foreground text-xs">
+          {WorkspaceIcon === FolderIcon ? null : <T>Worktree</T>}
+          {workspaceIcon}
+        </span>
+      ) : null}
     </>
   );
 

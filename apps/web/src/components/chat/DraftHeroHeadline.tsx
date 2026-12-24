@@ -250,9 +250,10 @@ export function DraftHeroHeadline(target: ProjectPickerTarget) {
         />
       }
       onStartScratch={async () => {
-        // The headline moves its picker for a scratch draft, which drops the focus.
+        // J3 : sans projet, le menu ne reste que dans l'en-tête ; la saisie reprend le focus.
         const started = await pickerProps.onStartScratch();
-        if (started) document.querySelector<HTMLElement>("[data-draft-project-trigger]")?.focus();
+        if (started)
+          document.querySelector<HTMLElement>('[data-testid="composer-editor"]')?.focus();
         return started;
       }}
     >
@@ -299,11 +300,6 @@ export function DraftHeroHeadline(target: ProjectPickerTarget) {
           )}
         </h1>
       )}
-      {isScratchDraft ? (
-        <p className="mt-2 flex h-6 w-full items-center justify-center text-sm">
-          {projectSelector}
-        </p>
-      ) : null}
       {groupName === null || !sendsToGroup ? null : (
         <p className="mt-2 flex max-w-full items-center justify-center gap-1.5 text-muted-foreground text-sm">
           <ListTreeIcon aria-hidden className="size-4 shrink-0" />

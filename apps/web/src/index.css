@@ -3089,3 +3089,29 @@ body:has([data-row-action]:hover) [data-slot="tooltip-popup"] {
   opacity: 0;
   pointer-events: none;
 }
+
+/* Même chose sous la saisie, tant que les libellés sont affichés. */
+body:has(.composer-context-tray:not([data-compact]) button[data-composer-context-control]:hover)
+  [data-slot="tooltip-popup"] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Menu « / » : un trait sous « Tous les skills », et sous le retour quand une section est ouverte. */
+[data-menu-section="skills"],
+[data-menu-section="retour"] {
+  margin-bottom: 0.5625rem;
+
+  &::after {
+    position: absolute;
+    inset: auto 0.5rem -0.3125rem;
+    height: 1px;
+    background: var(--border);
+    content: "";
+  }
+}
+
+[data-menu-section] {
+  position: relative;
+  color: var(--muted-foreground);
+}

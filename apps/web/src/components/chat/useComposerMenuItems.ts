@@ -59,6 +59,14 @@ import {
   slashCommandItemsForPromptPosition,
 } from "./composerSlashCommandSearch";
 import { threadOpens } from "~/state/threadOpens";
+import { useLocalStorage } from "../../hooks/useLocalStorage";
+import {
+  CLE_USAGE_SKILLS,
+  rangerMenuSlash,
+  USAGE_DE_DEPART,
+  UsageSkills,
+  type SectionSlash,
+} from "../j3/menuSlash.logic";
 
 const COMPOSER_PULL_REQUEST_LIST_LIMIT = 99;
 const COMPOSER_PULL_REQUEST_RESULT_LIMIT = 12;
@@ -87,6 +95,7 @@ export function useComposerMenuItems({
   forkAvailable,
   compactSlashCommandAvailable,
   slashCommandAtPromptStart,
+  slashSection,
   selectedProvider,
   selectedProviderSkills,
   selectedProviderSlashCommands,
@@ -109,6 +118,7 @@ export function useComposerMenuItems({
   readonly forkAvailable: boolean;
   readonly compactSlashCommandAvailable: boolean;
   readonly slashCommandAtPromptStart: boolean;
+  readonly slashSection: SectionSlash | null;
   readonly selectedProvider: ProviderDriverKind;
   readonly selectedProviderSkills: ServerProvider["skills"];
   readonly selectedProviderSlashCommands: ServerProvider["slashCommands"];
@@ -124,6 +134,7 @@ export function useComposerMenuItems({
   const messages = useMessages();
   // Thread mentions rank by recency as of when the composer mounted.
   const [now] = useState(() => Date.now());
+  const [usageSkills] = useLocalStorage(CLE_USAGE_SKILLS, USAGE_DE_DEPART, UsageSkills);
   const composerTriggerKind = composerTrigger?.kind ?? null;
   const pathTriggerQuery = composerTrigger?.kind === "path" ? composerTrigger.query : "";
   const pullRequestTriggerQuery =
@@ -351,7 +362,7 @@ export function useComposerMenuItems({
         type: "skill" as const,
         provider: selectedProvider,
         skill,
-        label: `/skill:${skill.name}`,
+        label: `/${skill.name}`,
         description:
           skill.shortDescription ??
           skill.description ??
@@ -368,7 +379,8 @@ export function useComposerMenuItems({
         [...builtInSlashCommandItems, ...visibleProviderSlashCommandItems, ...skillItems],
         slashCommandAtPromptStart,
       );
-      return dedupeSlashMenuItems(searchSlashCommandItems(slashCommandItems, query));
+      const found = dedupeSlashMenuItems(searchSlashCommandItems(slashCommandItems, query));
+      return query ? found : rangerMenuSlash(found, usageSkills, slashSection, now);
     }
     if (composerTrigger.kind === "skill") {
       return searchProviderSkills(selectedProviderSkills, composerTrigger.query).map((skill) => ({

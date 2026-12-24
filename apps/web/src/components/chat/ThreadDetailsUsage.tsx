@@ -21,7 +21,7 @@ import { Link } from "@tanstack/react-router";
 import { groupBy } from "effect/Array";
 import * as Schema from "effect/Schema";
 import { msg, part, plural, useGT, useMessages } from "gt-react";
-import { ChevronDownIcon, TrendingUpIcon } from "lucide-react";
+import { ChevronDownIcon, RotateCcwIcon, TrendingUpIcon } from "lucide-react";
 import { useRef, useState, type ReactNode, type RefObject } from "react";
 
 import { useLocalStorage } from "../../hooks/useLocalStorage";
@@ -45,7 +45,10 @@ import { readUsagePagePreferences, saveUsagePagePreferences } from "../usage/usa
 import { effectiveContextWindow, formatContextWindowCompactionMessage } from "./compaction.logic";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
-import { THREAD_DETAILS_PANEL_CHEVRON_CLASS } from "./threadDetailsPanelStyles";
+import {
+  THREAD_DETAILS_PANEL_CHEVRON_CLASS,
+  THREAD_DETAILS_PANEL_GAUGE_ROW_CLASS,
+} from "./threadDetailsPanelStyles";
 import { ThreadDetailsSection } from "./ThreadDetailsSection";
 import {
   nextPoolReset,
@@ -163,6 +166,7 @@ export function ThreadDetailsUsage({
       headingId="thread-details-usage-heading"
       title={gt`Usage limits`}
       showHeading={false}
+      nested
       data-thread-details-compact-rows={
         limits?.needsUsageAccess || rows.length === 0 ? true : undefined
       }
@@ -371,11 +375,12 @@ export function ThreadDetailsContext({ usage }: { readonly usage: ContextWindowS
       headingId="thread-details-context-heading"
       title={gt`Context window`}
       showHeading={false}
-      data-thread-details-compact-rows
+      nested
     >
       <div className="grid grid-cols-[auto_minmax(3rem,1fr)_auto] gap-x-3 text-xs">
         <UsageRow
           label={gt({ context: "context window row label" })`Context`}
+          gauge
           fill={used}
           tone={used === null ? null : used >= 90 ? "error" : used >= 80 ? "warning" : null}
           tick={tick}
@@ -530,32 +535,10 @@ function LimitRow({
               ...timing,
               ...(account ? [account] : []),
             ].join(". ")}
-            className="relative isolate flex min-h-8 basis-full items-center justify-between gap-1 rounded-md px-2 py-1 text-foreground/80 outline-none hover:text-foreground hover:bg-black/[0.035] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:bg-black/[0.06] data-popup-open:bg-black/[0.035] dark:hover:bg-white/[0.08] dark:active:bg-white/[0.12] dark:data-popup-open:bg-white/[0.08]"
+            className="grid basis-full grid-cols-[minmax(0,1fr)_auto] items-center gap-y-1.5 rounded-md px-1.5 py-1.5 text-foreground/80 outline-none hover:bg-black/[0.035] hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:bg-black/[0.06] data-popup-open:bg-black/[0.035] dark:hover:bg-white/[0.08] dark:active:bg-white/[0.12] dark:data-popup-open:bg-white/[0.08]"
           />
         }
       >
-        <span
-          aria-hidden
-          className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[inherit] bg-foreground/[0.035] dark:bg-foreground/[0.055]"
-        >
-          <span
-            className={cn(
-              "absolute inset-y-0 start-0",
-              tone === "error"
-                ? "bg-error/15"
-                : tone === "warning"
-                  ? "bg-warning/15"
-                  : "bg-foreground/10",
-            )}
-            style={{ width: `${displayed}%` }}
-          />
-          {tick !== null ? (
-            <span
-              className="absolute inset-y-0 w-px border-y-5 border-foreground/50"
-              style={{ insetInlineStart: `clamp(3px, ${tick}%, calc(100% - 4px))` }}
-            />
-          ) : null}
-        </span>
         <span className="flex min-w-0 items-center gap-1.5 wrap-anywhere">
           {window.label}
           {chip ? (
@@ -571,8 +554,18 @@ function LimitRow({
             tone && "light:brightness-85",
           )}
         >
+          {reset && accounts === 1 ? (
+            <span className="me-1.5 inline-flex items-center gap-1 font-normal text-muted-foreground">
+              <RotateCcwIcon className="size-2.5" aria-hidden />
+              {reset.time}
+            </span>
+          ) : null}
           {ahead ? <TrendingUpIcon className="size-3" aria-hidden /> : null}
           {displayed}%
+        </span>
+        {/* J3 : une barre fine sous le texte ; le trait marque le rythme régulier. */}
+        <span className="col-span-2 grid">
+          <UsageBar fill={displayed} tone={tone} tick={tick} />
         </span>
       </TooltipTrigger>
       <TooltipPopup anchor={anchor} side="left" sideOffset={16}>
@@ -588,6 +581,61 @@ function LimitRow({
   );
 }
 
+function UsageBar({
+  fill,
+  tone,
+  tick,
+  muted = false,
+}: {
+  readonly fill: number;
+  readonly tone: UsageTone;
+  readonly tick: number | null;
+  readonly muted?: boolean;
+}) {
+  return (
+    <span className="relative h-[3px] rounded-full bg-muted-foreground/30 dark:bg-muted-foreground/20 forced-colors:outline">
+      {fill > 0 ? (
+        <span
+          className={cn(
+            "absolute inset-y-0 left-0 rounded-full",
+            "forced-colors:bg-[Highlight]",
+            tone === "error"
+              ? "bg-error"
+              : tone === "warning"
+                ? "bg-warning"
+                : muted
+                  ? "bg-muted-foreground"
+                  : "bg-foreground/80",
+          )}
+          style={{ width: `max(${fill}%, 6px)` }}
+        />
+      ) : null}
+      {tick !== null ? (
+        <span
+          aria-hidden
+          className="absolute -top-[3px] h-[9px] w-px -translate-x-1/2 bg-foreground/75"
+          style={{ left: `clamp(0.5px, ${tick}%, calc(100% - 0.5px))` }}
+        />
+      ) : null}
+    </span>
+  );
+}
+
+/** J3 : une petite jauge à la place d'une icône, qui se remplit comme le contexte. */
+function ContextGauge({ fill, tone }: { readonly fill: number; readonly tone: UsageTone }) {
+  return (
+    <span aria-hidden className="flex h-2.5 w-4 shrink-0 rounded-full bg-foreground/20 p-0.5">
+      <span
+        className={cn(
+          "rounded-full",
+          tone === "error" ? "bg-error" : tone === "warning" ? "bg-warning" : "bg-foreground/80",
+        )}
+        style={{ width: `max(${fill}%, 6px)` }}
+      />
+    </span>
+  );
+}
+
 /** One label, hairline, and value row; the whole row opens the details tooltip. With `opensUsage` it links to the usage page. */
 export function UsageRow({
   label,
@@ -599,6 +647,7 @@ export function UsageRow({
   description = [],
   tooltip,
   muted = false,
+  gauge = false,
   opensUsage = false,
 }: {
   readonly label: string;
@@ -613,6 +662,8 @@ export function UsageRow({
   readonly description?: readonly string[];
   readonly tooltip: ReactNode;
   readonly muted?: boolean;
+  /** Shows the fill as an icon before the label instead of a bar. */
+  readonly gauge?: boolean;
   readonly opensUsage?: boolean;
 }) {
   const gt = useGT();
@@ -620,9 +671,11 @@ export function UsageRow({
   const rowProps = {
     "aria-label": [gt`${{ label }}: ${{ value: ariaValue }}`, ...description].join(". "),
     className: cn(
-      "col-span-3 grid h-6 grid-cols-subgrid items-center rounded-lg px-2.5 outline-none hover:bg-black/[0.035] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-popup-open:bg-black/[0.035] dark:hover:bg-white/[0.08] dark:data-popup-open:bg-white/[0.08]",
+      "col-span-3 items-center rounded-lg px-2.5 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+      gauge ? THREAD_DETAILS_PANEL_GAUGE_ROW_CLASS : "grid h-6 grid-cols-subgrid",
+      // J3 : seule une ligne qui ouvre quelque chose réagit au survol.
       opensUsage
-        ? "group cursor-pointer active:bg-black/[0.06] dark:active:bg-white/[0.12]"
+        ? "group cursor-pointer hover:bg-black/[0.035] active:bg-black/[0.06] data-popup-open:bg-black/[0.035] dark:hover:bg-white/[0.08] dark:active:bg-white/[0.12] dark:data-popup-open:bg-white/[0.08]"
         : "cursor-default",
     ),
   };
@@ -637,41 +690,24 @@ export function UsageRow({
           )
         }
       >
-        <span className="max-w-28 truncate text-muted-foreground group-hover:text-foreground">
+        {gauge ? <ContextGauge fill={fill ?? 0} tone={tone} /> : null}
+        <span
+          className={cn(
+            "max-w-28 truncate group-hover:text-foreground",
+            gauge ? "font-medium text-foreground/80" : "text-muted-foreground",
+          )}
+        >
           {label}
         </span>
-        {fill !== null ? (
-          <span className="relative h-[3px] rounded-full bg-muted-foreground/30 dark:bg-muted-foreground/20 forced-colors:outline">
-            {fill > 0 ? (
-              <span
-                className={cn(
-                  "absolute inset-y-0 left-0 rounded-full",
-                  "forced-colors:bg-[Highlight]",
-                  tone === "error"
-                    ? "bg-error"
-                    : tone === "warning"
-                      ? "bg-warning"
-                      : muted
-                        ? "bg-muted-foreground"
-                        : "bg-foreground/80",
-                )}
-                style={{ width: `max(${fill}%, 6px)` }}
-              />
-            ) : null}
-            {tick !== null ? (
-              <span
-                aria-hidden
-                className="absolute -top-[3px] h-[9px] w-px -translate-x-1/2 bg-foreground/75"
-                style={{ left: `clamp(0.5px, ${tick}%, calc(100% - 0.5px))` }}
-              />
-            ) : null}
-          </span>
+        {fill !== null && !gauge ? (
+          <UsageBar fill={fill} tone={tone} tick={tick} muted={muted} />
         ) : null}
         <span
           className={cn(
             // Text-only rows span the bar column so they never widen the shared value column.
             "text-end font-medium whitespace-nowrap tabular-nums",
             fill === null && "col-span-2",
+            gauge && "ms-auto text-xs",
             tone === "error"
               ? "text-error-foreground"
               : tone === "warning"

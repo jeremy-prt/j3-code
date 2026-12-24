@@ -756,7 +756,6 @@ function UserTimelineRow({
   const standaloneMedia = mediaOnly || mediaAboveText;
   // A lone image keeps its own shape; a 4:3 crop hides most of a wide screenshot.
   const loneImage = standaloneMedia && userVideos.length === 0 && regularImages.length === 1;
-  // Several images share one rounded shape, split by hairlines.
   const collage =
     standaloneMedia &&
     userVideos.length === 0 &&
@@ -942,28 +941,20 @@ function UserTimelineRow({
     regularImages.length > 0 || userVideos.length > 0 ? (
       <div
         className={cn(
-          "grid",
+          !collage && "grid",
           !standaloneMedia
             ? "mb-2 max-w-[210px] grid-cols-2 gap-2"
             : loneImage
               ? "max-w-full"
               : collage
-                ? cn(
-                    MEDIA_EDGE_CLASS_NAME,
-                    "w-80 max-w-full gap-px overflow-hidden rounded-2xl bg-black/9 dark:bg-white/12",
-                    mediaCornerClassName,
-                    regularImages.length === 2
-                      ? "auto-rows-[12rem] grid-cols-2"
-                      : regularImages.length === 3
-                        ? "auto-rows-[calc(6rem-0.5px)] grid-cols-[3fr_2fr]"
-                        : "auto-rows-[6rem] grid-cols-2",
-                  )
+                ? // J3 : des vignettes de même taille, deux par ligne.
+                  "flex w-100 max-w-full flex-wrap justify-end gap-1"
                 : regularImages.length + userVideos.length === 1
                   ? "w-80 max-w-full"
                   : "w-80 max-w-full grid-cols-2 gap-2",
         )}
       >
-        {regularImages.map((image, index) => (
+        {regularImages.map((image) => (
           <div
             key={image.id}
             className={cn(
@@ -983,12 +974,8 @@ function UserTimelineRow({
                   ? cn(MEDIA_EDGE_CLASS_NAME, "overflow-hidden rounded-2xl", mediaCornerClassName)
                   : collage
                     ? cn(
-                        "overflow-hidden bg-background",
-                        regularImages.length === 3 && index === 0 && "row-span-2",
-                        regularImages.length > 3 &&
-                          regularImages.length % 2 === 1 &&
-                          index === regularImages.length - 1 &&
-                          "col-span-2",
+                        MEDIA_EDGE_CLASS_NAME,
+                        "aspect-[16/10] w-[calc(50%-0.125rem)] overflow-hidden rounded-lg bg-background",
                       )
                     : standaloneMedia
                       ? cn(MEDIA_EDGE_CLASS_NAME, "aspect-[4/3] overflow-hidden rounded-2xl")

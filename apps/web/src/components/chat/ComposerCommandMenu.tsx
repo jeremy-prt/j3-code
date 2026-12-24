@@ -17,6 +17,8 @@ import {
 } from "@t3tools/contracts";
 import {
   BlocksIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
   FolderIcon,
   MessagesSquareIcon,
   PackageIcon,
@@ -37,6 +39,7 @@ import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
 import { PierreEntryIcon } from "./PierreEntryIcon";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
 import { ComposerBanner } from "./ComposerBanner";
+import { ID_RETOUR, type SectionSlash } from "../j3/menuSlash.logic";
 import { resolvePullRequestState } from "../pullRequest/pullRequestPresentation";
 
 export type ComposerCommandItem =
@@ -61,6 +64,14 @@ export type ComposerCommandItem =
       type: "provider-slash-command";
       provider: ProviderDriverKind;
       command: ServerProviderSlashCommand;
+      label: string;
+      description: string;
+    }
+  | {
+      id: string;
+      type: "menu-section";
+      /** `null` revient au menu de départ. */
+      section: SectionSlash | null;
       label: string;
       description: string;
     }
@@ -238,12 +249,14 @@ export const ComposerCommandMenu = memo(function ComposerCommandMenu(props: {
       >
         {props.items.length > 0 ? (
           <CommandList
+            // Une liste neuve repart du haut quand on ouvre ou ferme une section.
+            key={props.items[0]?.id === ID_RETOUR ? props.items[0].label : "menu"}
             id={props.listId}
             aria-label={
               props.triggerKind ? m(LISTBOX_LABEL_BY_TRIGGER[props.triggerKind]) : undefined
             }
             className="min-h-0 scroll-pb-6"
-            scrollAreaClassName="max-h-72"
+            scrollAreaClassName="max-h-84"
           >
             <CommandGroup>
               {props.items.map((item) => (
@@ -340,7 +353,13 @@ const ComposerCommandMenuItem = memo(function ComposerCommandMenuItem(props: {
       onClick={() => {
         props.onSelect(props.item);
       }}
+      data-menu-section={
+        props.item.type === "menu-section" ? (props.item.section ?? "retour") : null
+      }
     >
+      {props.item.id === ID_RETOUR ? (
+        <ChevronLeftIcon aria-hidden="true" className="-ms-1 size-3.5 shrink-0" />
+      ) : null}
       {props.item.type === "path" ? (
         <PierreEntryIcon
           pathValue={props.item.path}
@@ -377,14 +396,7 @@ const ComposerCommandMenuItem = memo(function ComposerCommandMenuItem(props: {
       ) : null}
       <span className="flex min-w-0 flex-1 items-center gap-2">
         <span className="min-w-0 max-w-[45%] shrink-0 truncate font-sans text-xs font-medium">
-          {isSlashSkill ? (
-            <>
-              <span className="text-secondary-label">/skill:</span>
-              {formatProviderSkillDisplayName(isSlashSkill)}
-            </>
-          ) : (
-            props.item.label
-          )}
+          {isSlashSkill ? `/${formatProviderSkillDisplayName(isSlashSkill)}` : props.item.label}
         </span>
         <Tooltip open={descriptionTruncated && !props.descriptionDismissed}>
           <TooltipTrigger
@@ -400,13 +412,16 @@ const ComposerCommandMenuItem = memo(function ComposerCommandMenuItem(props: {
           </TooltipTrigger>
           <TooltipPopup>{props.item.description}</TooltipPopup>
         </Tooltip>
-        {skillSourceKind ? (
+        {skillSourceKind && !(isSlashSkill && skillSourceKind === "personal") ? (
           <SkillSourceBadge
             kind={skillSourceKind}
             showSkillSuffix={props.triggerKind === "skill"}
           />
         ) : null}
       </span>
+      {props.item.type === "menu-section" && props.item.section !== null ? (
+        <ChevronRightIcon aria-hidden="true" className="size-3.5 shrink-0 text-secondary-label" />
+      ) : null}
     </CommandItem>
   );
 });

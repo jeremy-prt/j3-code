@@ -201,6 +201,7 @@ export function ThreadDetailsMachineLoad({
       headingId="thread-details-machine-load-heading"
       title={gt`Machine load`}
       showHeading={false}
+      nested
     >
       <Collapsible open={open} onOpenChange={setOpen} className="min-w-0">
         <CollapsibleTrigger render={<ThreadDetailsControl />} className="group/load">

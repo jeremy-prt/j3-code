@@ -376,6 +376,14 @@ export const SimpleWorkEntryRow = memo(function SimpleWorkEntryRow(props: WorkEn
   );
 });
 
+const VIEWED_IMAGE_TILE_STYLE = {
+  width: "100%",
+  maxWidth: "none",
+  height: "auto",
+  maxHeight: "none",
+  aspectRatio: "16 / 10",
+} as const;
+
 export function ViewedImagesTimelineRow({
   row,
 }: {
@@ -383,8 +391,16 @@ export function ViewedImagesTimelineRow({
 }) {
   const { threadRef, workspaceRoot, onImageExpand } = use(TimelineRowCtx);
   if (!threadRef) return null;
+  // J3 : plusieurs images forment des vignettes de même taille, deux par ligne.
+  const tiled = row.images.length > 1;
   return (
-    <div className="flex flex-wrap items-start gap-2 px-0.5" data-image-gallery>
+    <div
+      className={cn(
+        "px-0.5",
+        tiled ? "grid w-120 max-w-full grid-cols-2 gap-1" : "flex flex-wrap items-start gap-2",
+      )}
+      data-image-gallery
+    >
       {row.images.map(({ path, pending }) => {
         const image = resolveViewedImageAsset(path, {
           threadId: threadRef.threadId,
@@ -400,6 +416,9 @@ export function ViewedImagesTimelineRow({
             srcFragment={image.srcFragment}
             workspaceRoot={workspaceRoot}
             maxHeightRem={10}
+            {...(tiled
+              ? { style: VIEWED_IMAGE_TILE_STYLE, className: "rounded-lg object-cover object-top" }
+              : {})}
             onImageExpand={onImageExpand}
           />
         ) : null;

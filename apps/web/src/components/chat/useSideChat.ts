@@ -96,8 +96,8 @@ export function useSideChat(input: {
         commandId,
         sourceThreadId: threadRef.threadId,
         targetThreadId,
-        // oxlint-disable-next-line t3code/no-untranslated-copy -- stored on the server as the thread title, shared by every viewer
-        title: "Side chat",
+        // oxlint-disable-next-line t3code/no-untranslated-copy -- J3 : titre enregistré tel quel sur le serveur, donc directement en français
+        title: "Discussion annexe",
       },
     });
     const outcomeUnknown =

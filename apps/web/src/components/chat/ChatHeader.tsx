@@ -5,7 +5,7 @@ import {
   type ThreadId,
 } from "@t3tools/contracts";
 import { contextMenuSourceOf } from "~/contextMenuSource";
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
   resolveProjectDisplayTitle,
   selectProjectGroupingSettings,
@@ -30,6 +30,7 @@ import { isTrailingDoubleClick } from "../Sidebar.logic";
 import { Badge } from "../ui/badge";
 import { MiddleTruncate } from "../ui/middle-truncate";
 import { toastManager } from "../ui/toast";
+import type { DraftId } from "~/composerDraftStore";
 import { useThreadActionMenu } from "~/hooks/useThreadActionMenu";
 import { readLocalApi } from "~/localApi";
 import { useProjects } from "../../state/entities";
@@ -52,6 +53,7 @@ import { observeResize } from "~/lib/observeResize";
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
 import { useClientSettings } from "../../hooks/useSettings";
+import { HeaderProjectPicker } from "./DraftHeroHeadline";
 import { GuestShareIndicator } from "./GuestShareControls";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
@@ -65,8 +67,10 @@ interface ChatHeaderProps {
   parentThreadLink: { threadId: ThreadId; title: string } | null;
   onOpenThread: (threadId: ThreadId) => void;
   rightPanelOpen: boolean;
-  /** Omitted where the project is a plain label: a thread pop-out starts no threads. */
-  onNewThreadInProject?: (() => void) | undefined;
+  /** False where the project is a plain label: a thread pop-out starts no threads. */
+  canPickProject?: boolean | undefined;
+  /** Set in an unsent draft, which then moves to the picked project. */
+  draftId?: DraftId | null | undefined;
   onOpenProjectSettings?: (() => void) | undefined;
   onFindInThread?: ((threadRef: ScopedThreadRef) => void) | undefined;
 }
@@ -91,7 +95,8 @@ export const ChatHeader = memo(function ChatHeader({
   parentThreadLink,
   onOpenThread,
   rightPanelOpen,
-  onNewThreadInProject,
+  canPickProject = false,
+  draftId = null,
   onOpenProjectSettings,
   onFindInThread,
 }: ChatHeaderProps) {
@@ -307,7 +312,7 @@ export const ChatHeader = memo(function ChatHeader({
         {activeProject ? (
           <>
             <WorkspaceBreadcrumbItem className="shrink">
-              {onNewThreadInProject === undefined ? (
+              {!canPickProject ? (
                 <SharedTooltipTrigger
                   render={
                     <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 text-muted-foreground" />
@@ -317,25 +322,13 @@ export const ChatHeader = memo(function ChatHeader({
                   {projectLabel}
                 </SharedTooltipTrigger>
               ) : (
-                <SharedTooltipTrigger
-                  render={
-                    <button
-                      type="button"
-                      aria-label={gt`New thread in ${{ project: activeProjectName }}`}
-                      onClick={onNewThreadInProject}
-                      className="inline-flex min-w-0 max-w-full cursor-pointer items-center gap-1.5 rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                    />
-                  }
-                  label={
-                    <>
-                      <T>
-                        New thread in <Var>{activeProjectName}</Var>
-                      </T>
-                    </>
-                  }
+                <HeaderProjectPicker
+                  draftId={draftId}
+                  activeProjectRef={scopeProjectRef(activeProject.environmentId, activeProject.id)}
+                  activeProjectTitle={activeProject.title}
                 >
                   {projectLabel}
-                </SharedTooltipTrigger>
+                </HeaderProjectPicker>
               )}
             </WorkspaceBreadcrumbItem>
             <WorkspaceBreadcrumbSeparator>

@@ -1,11 +1,13 @@
 import { useAtomValue } from "@effect/atom-react";
-import { EnvironmentId } from "@t3tools/contracts";
+import { EnvironmentId, PROVIDER_DISPLAY_NAMES } from "@t3tools/contracts";
 import { Atom } from "effect/reactivity";
 import { ChevronRightIcon } from "lucide-react";
 import { msg, T, useGT, useMessages, plural, part, Var } from "gt-react";
 import { Fragment, type RefObject, useRef } from "react";
 
+import { cn } from "~/lib/utils";
 import { environmentThreadShells } from "~/state/threads";
+import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 import {
   AlertDialog,
   AlertDialogClose,
@@ -131,6 +133,8 @@ function UpdateEverythingDialogContent({
   const running = stopped + continuing;
   const restarting = new Set(restarts.map((machine) => machine.environmentId));
   const updating = rows.filter((row) => row.app !== null || row.providers.length > 0);
+  // Without an app update the column would be an empty "T3 Code" header.
+  const showsApp = updating.some((row) => row.app !== null || row.skipped !== null);
   const skipped = rows.filter((row) => row.skipped !== null);
   const hasNothingToUpdate = title === undefined && updating.length === 0;
   const hasBody = notes.length > 0 || updating.length > 0 || skipped.length > 0;
@@ -197,7 +201,12 @@ function UpdateEverythingDialogContent({
             {updating.length > 0 ? (
               <div
                 role="table"
-                className="grid grid-cols-[minmax(4rem,max-content)_max-content_minmax(min-content,1fr)_max-content] gap-x-4 text-sm"
+                className={cn(
+                  "grid gap-x-4 text-sm",
+                  showsApp
+                    ? "grid-cols-[minmax(4rem,max-content)_max-content_minmax(min-content,1fr)_max-content]"
+                    : "grid-cols-[minmax(4rem,max-content)_minmax(min-content,1fr)_max-content]",
+                )}
               >
                 <div
                   role="row"
@@ -206,7 +215,7 @@ function UpdateEverythingDialogContent({
                   <span role="columnheader">
                     <T>Machine</T>
                   </span>
-                  <span role="columnheader">T3 Code</span>
+                  {showsApp ? <span role="columnheader">T3 Code</span> : null}
                   <span role="columnheader">
                     <T>Providers</T>
                   </span>
@@ -222,26 +231,38 @@ function UpdateEverythingDialogContent({
                       <span className="sr-only">{row.label}</span>
                       <MiddleTruncate value={row.label} aria-hidden />
                     </span>
-                    <span role="cell">
-                      {row.app !== null ? m(APP_LABELS[row.app]) : null}
-                      {row.app === null && row.skipped !== null ? (
-                        <span className="text-muted-foreground">
-                          <T>Skipped</T>
-                        </span>
-                      ) : null}
-                      {row.app === "this-app" ? (
-                        <span className="block text-muted-foreground text-xs">
-                          <T>restarts last</T>
-                        </span>
-                      ) : null}
-                    </span>
-                    <span role="cell">
-                      {row.providers.map((provider, index) => (
-                        <Fragment key={provider}>
-                          <span className="whitespace-nowrap">{provider}</span>
-                          {index < row.providers.length - 1 ? ", " : null}
-                        </Fragment>
-                      ))}
+                    {showsApp ? (
+                      <span role="cell">
+                        {row.app !== null ? m(APP_LABELS[row.app]) : null}
+                        {row.app === null && row.skipped !== null ? (
+                          <span className="text-muted-foreground">
+                            <T>Skipped</T>
+                          </span>
+                        ) : null}
+                        {row.app === "this-app" ? (
+                          <span className="block text-muted-foreground text-xs">
+                            <T>restarts last</T>
+                          </span>
+                        ) : null}
+                      </span>
+                    ) : null}
+                    <span role="cell" className="flex flex-wrap content-start gap-x-3 gap-y-1">
+                      {row.providers.map((driver) => {
+                        const name = PROVIDER_DISPLAY_NAMES[driver] ?? driver;
+                        return (
+                          <span
+                            key={driver}
+                            className="inline-flex items-center gap-1.5 whitespace-nowrap"
+                          >
+                            <ProviderInstanceIcon
+                              driverKind={driver}
+                              displayName={name}
+                              size="compact"
+                            />
+                            {name}
+                          </span>
+                        );
+                      })}
                     </span>
                     <span role="cell" className="text-right">
                       {row.environmentId !== null && restarting.has(row.environmentId) ? (

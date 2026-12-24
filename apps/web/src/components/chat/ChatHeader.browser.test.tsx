@@ -36,7 +36,7 @@ function header(title: string) {
         parentThreadLink={null}
         onOpenThread={() => {}}
         rightPanelOpen={false}
-        onNewThreadInProject={() => {}}
+        canPickProject
       />
       <div tabIndex={0}>Outside rename</div>
     </>

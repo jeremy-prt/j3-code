@@ -18,6 +18,7 @@ import {
   PROJECT_ID,
   answerRpc,
   installFakeEnvironment,
+  threadWithHistory,
   type FakeDriver,
 } from "../../../test/fakeEnvironment";
 import { render } from "../../../test/render";
@@ -61,10 +62,10 @@ it("starting without a project moves focus to the newly mounted No project trigg
     router: false,
   });
 
-  const startScratchButton = page.getByRole("button", { name: "or start without a project" });
-  await expect.element(startScratchButton).toBeVisible();
-  startScratchButton.element().focus();
-  await userEvent.keyboard("{Enter}");
+  const breadcrumb = page.getByRole("navigation", { name: "Thread breadcrumb" });
+  await expect.element(breadcrumb.getByRole("combobox")).toBeVisible();
+  document.querySelector<HTMLElement>("[data-draft-project-trigger]")!.click();
+  await userEvent.click(page.getByRole("option", { name: "No project" }));
 
   await expect
     .element(page.getByRole("heading", { name: "What should we work on?" }))
@@ -74,7 +75,7 @@ it("starting without a project moves focus to the newly mounted No project trigg
     expect(trigger?.textContent).toBe("No project");
     expect(document.activeElement).toBe(trigger);
   });
-  await expect.element(page.getByRole("combobox", { name: "No project" })).toHaveFocus();
+  await expect.element(page.getByRole("combobox", { name: "No project" }).last()).toHaveFocus();
 });
 
 it("lays a right-to-left project name out right to left in the project tooltip", async () => {
@@ -97,7 +98,7 @@ it("lays a right-to-left project name out right to left in the project tooltip",
   await router.load();
   await using _app = await render(<AppRoot router={router} />, { router: false });
 
-  const trigger = page.getByRole("combobox", { name: projectTitle });
+  const trigger = page.getByRole("combobox", { name: projectTitle }).last();
   await expect.element(trigger).toBeVisible();
   await trigger.hover();
 
@@ -106,4 +107,41 @@ it("lays a right-to-left project name out right to left in the project tooltip",
     expect(tooltip.element().closest("[data-slot='tooltip-popup']")).not.toBeNull();
   });
   expect(tooltip.element().closest("[dir]")?.getAttribute("dir")).toBe("rtl");
+});
+
+it("changes project from the breadcrumb, for a draft and from a started thread", async () => {
+  const otherProjectId = ProjectId.make("project-other");
+  const thread = threadWithHistory("thread-breadcrumb", 1);
+  using _environment = installFakeEnvironment([thread], {
+    extraProjects: [{ id: otherProjectId, title: "other" }],
+  });
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  const draftId = DraftId.make("draft-breadcrumb-project");
+  const drafts = useComposerDraftStore.getState();
+  drafts.setProjectDraftThreadId(scopeProjectRef(ENVIRONMENT_ID, PROJECT_ID), draftId);
+  drafts.setPrompt(draftId, "Keep this text");
+
+  const router = getRouter(createMemoryHistory({ initialEntries: [`/draft/${draftId}`] }));
+  await router.load();
+  await using _app = await render(<AppRoot router={router} />, { router: false });
+  const picker = () =>
+    page.getByRole("navigation", { name: "Thread breadcrumb" }).getByRole("combobox");
+
+  await expect.element(picker()).toBeVisible();
+  picker().element().focus();
+  await userEvent.keyboard("{Enter}");
+  await userEvent.click(page.getByRole("option", { name: "other" }));
+  await expect.element(picker()).toHaveAccessibleName("other");
+  expect(useComposerDraftStore.getState().getDraftSession(draftId)?.projectId).toBe(otherProjectId);
+  expect(useComposerDraftStore.getState().getComposerDraft(draftId)?.prompt).toBe("Keep this text");
+
+  await router.navigate({ to: `/${ENVIRONMENT_ID}/${thread.id}` as never });
+  await expect.element(picker()).not.toHaveAccessibleName("other");
+  await userEvent.click(picker());
+  await userEvent.click(page.getByRole("option", { name: "other" }));
+  await vi.waitFor(() => expect(router.state.location.pathname).toMatch(/^\/draft\//));
+  await expect.element(picker()).toHaveAccessibleName("other");
 });

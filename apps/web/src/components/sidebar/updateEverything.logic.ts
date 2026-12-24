@@ -6,7 +6,6 @@ import type { ServerUpdateState } from "@t3tools/client-runtime/state/server";
 import {
   type DesktopUpdateChannel,
   type EnvironmentId,
-  PROVIDER_DISPLAY_NAMES,
   type ProviderDriverKind,
   type ServerConfig,
   type ServerSelfUpdateCapability,
@@ -892,7 +891,7 @@ export interface UpdateEverythingRow {
   readonly label: string;
   readonly app: "this-app" | "server" | "desktop-app" | null;
   readonly skipped: string | null;
-  readonly providers: ReadonlyArray<string>;
+  readonly providers: ReadonlyArray<ProviderDriverKind>;
 }
 
 /** "Update this app, 2 servers, and 3 providers" as one sentence per combination; null when nothing. */
@@ -1122,7 +1121,7 @@ export function describeUpdateEverything(
   for (const machine of plan.providerMachines) {
     const providers = machine.candidates.map(({ driver }) => {
       drivers.add(driver);
-      return PROVIDER_DISPLAY_NAMES[driver] ?? driver;
+      return driver;
     });
     update(machine.environmentId, machine.label, { providers });
   }

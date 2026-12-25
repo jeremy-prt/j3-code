@@ -57,6 +57,7 @@ import {
   CloudIcon,
   FolderGit2Icon,
   GitBranchIcon,
+  MicIcon,
   PinIcon,
   PinOffIcon,
   SquarePenIcon,
@@ -84,6 +85,8 @@ import type { MessageResolver } from "../../i18n/messages";
 
 import { useRightPanelStore } from "../../rightPanelStore";
 import { useOpenPrLink } from "../../lib/openPullRequestLink";
+import { getDocumentActivity, subscribeDocumentActivity } from "../../lib/documentActivity";
+import { useVoiceOwnerDictating } from "../../speech/voiceInputSession";
 import { useUiStateStore } from "../../uiStateStore";
 import { useThreadSelectionStore } from "../../threadSelectionStore";
 import { useNowMinute } from "../../hooks/useNowMinute";
@@ -759,17 +762,16 @@ function RowIconButton(props: {
   );
 }
 
-/** J3: a tinted disc with a thick arc turning on its edge, as heavy as the done check. */
-function LoaderDisc({ className, ...props }: ComponentProps<"svg">) {
+/** J3: an open ring that turns. */
+function LoaderRing({ className, ...props }: ComponentProps<"svg">) {
   return (
     <svg viewBox="0 0 24 24" fill="none" className={className} {...props}>
-      <circle cx="12" cy="12" r="11" fill="currentColor" opacity=".3" />
       <path
         ref={observeVisibleAnimation}
         className="origin-center motion-safe:visible-animate-spin"
-        d="M12 3a9 9 0 0 1 9 9 9 9 0 0 1-4.5 7.8"
+        d="M12 2.5a9.5 9.5 0 1 1-9.5 9.5"
         stroke="currentColor"
-        strokeWidth="4"
+        strokeWidth="3"
         strokeLinecap="round"
       />
     </svg>
@@ -778,7 +780,7 @@ function LoaderDisc({ className, ...props }: ComponentProps<"svg">) {
 
 const TOP_STATUS_ICONS = {
   connection: UnplugIcon,
-  working: LoaderDisc,
+  working: LoaderRing,
   waiting: CircleDotDashedIcon,
   input: CircleHelpFilledIcon,
   action: UserAlertFilledIcon,
@@ -1196,9 +1198,20 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     ? resolveThreadCurrentPullRequestLink(thread.pullRequests)
     : null;
 
+  // J3: a run that ends under the reader's eyes is already read, so Done never flashes there.
+  const completedAt = thread.latestRun?.completedAt;
+  const viewed = useSyncExternalStore(
+    subscribeDocumentActivity,
+    () => props.isRouteThread && getDocumentActivity().visible && getDocumentActivity().focused,
+  );
+  const readNow =
+    viewed &&
+    lastVisitedAt !== undefined &&
+    completedAt != null &&
+    Date.parse(completedAt) > Date.parse(lastVisitedAt);
   const { isUnread, status, isWoke, topStatus } = resolveSidebarThreadStatus(
     thread,
-    lastVisitedAt,
+    readNow ? completedAt : lastVisitedAt,
     props.wokeAt,
     gt,
   );
@@ -1485,11 +1498,6 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         "min-w-0 text-start text-sm transition-opacity motion-reduce:transition-none",
         sidebarRowItemFlexClassName({ id: "title", form: null, key: "title" }, titleStretches),
         shouldRecede ? "font-normal" : "font-medium",
-        // J3: the title fades under the wider button instead of being cut again.
-        (variant === "slim" || variant === "folder") &&
-          props.settlementSupported &&
-          remoteLabel === null &&
-          "group-any-hover/sidebar-row:title-under-action",
         isRegeneratingTitle
           ? "relative truncate text-muted-foreground"
           : variant !== "slim"
@@ -1697,6 +1705,22 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   const worktreeIndicator = <ThreadWorktreeIndicator thread={checkoutThread} />;
   const branchName = checkoutThread.branch ? (
     <MiddleTruncate value={checkoutThread.branch} showTitle={false} />
+  ) : null;
+  const dictating = useVoiceOwnerDictating(threadKey);
+  const dictationIcon = dictating ? (
+    <SharedTooltipTrigger
+      render={
+        <span
+          role="img"
+          aria-label={gt`Microphone`}
+          className="inline-flex shrink-0 items-center text-destructive"
+        />
+      }
+      side="top"
+      label={gt`Microphone`}
+    >
+      <MicIcon aria-hidden className="size-3.5 shrink-0" />
+    </SharedTooltipTrigger>
   ) : null;
   const remoteIcon = remoteLabel ? (
     <SharedTooltipTrigger
@@ -2137,15 +2161,6 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               </span>
             )}
             {outline ? projectFavicon : null}
-            {/* J3: logo before the title, so it lines up and stays put on hover. */}
-            {multiline || outline || !shows("agents") ? null : (
-              <span
-                aria-hidden
-                className="pointer-events-none inline-flex min-w-4.5 shrink-0 items-center justify-center"
-              >
-                {providerIcon}
-              </span>
-            )}
             {draftIndicator}
             {title}
             {outline ? (
@@ -2177,7 +2192,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               >
                 <span
                   className={cn(
-                    "inline-flex items-center justify-end gap-2 tabular-nums text-secondary-label",
+                    "inline-flex items-center justify-end gap-1.5 tabular-nums text-secondary-label",
+                    // J3: as wide as the Settle button, so the title never moves on hover.
+                    !outline && hoverControlRenders && "min-w-15",
                     hoverControlRenders && "group-any-hover/sidebar-row:opacity-0",
                     // The labelled button is wider than the time, so it takes its place instead of
                     // covering the title. Hidden, the time must not take its clicks.
@@ -2192,6 +2209,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                       "group-any-hover/sidebar-row:pointer-events-none group-has-[button:focus-visible]/sidebar-action-slot:opacity-0",
                   )}
                 >
+                  {multiline || outline ? null : dictationIcon}
                   {multiline || outline ? null : remoteIcon}
                   {pendingSync ? (
                     <span className="text-xs">
@@ -2208,10 +2226,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                     // The colored icon alone names the status, so the title keeps the room and
                     // the row doesn't shift as the label changes. The label stays for screen readers.
                     <SharedTooltipTrigger
+                      key={topStatus.icon}
                       render={
                         <span
                           className={cn(
-                            "inline-flex items-center text-xs font-medium",
+                            "inline-flex items-center text-xs font-medium transition-opacity duration-200 starting:opacity-0 motion-reduce:transition-none",
                             topStatus.className,
                           )}
                         />
@@ -2225,7 +2244,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                       </span>
                     </SharedTooltipTrigger>
                   ) : outline ? null : (
-                    <span className="text-xs">
+                    <span className="text-xs transition-opacity duration-200 starting:opacity-0 motion-reduce:transition-none">
                       <RelativeTimeLabel
                         timestamp={
                           variantAction === "unsettle"
@@ -2233,6 +2252,12 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                             : resolveThreadActivityTimestamp(thread)
                         }
                       />
+                    </span>
+                  )}
+                  {/* J3: last, so logos line up with no gap, whatever the width of the time or status. */}
+                  {multiline || outline || !shows("agents") ? null : (
+                    <span aria-hidden className="inline-flex shrink-0 items-center">
+                      {providerIcon}
                     </span>
                   )}
                 </span>

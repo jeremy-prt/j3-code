@@ -1583,3 +1583,83 @@ describe("sidebar thread project name", () => {
       .toBeInTheDocument();
   });
 });
+
+describe("folder rows", () => {
+  async function renderFolderRows() {
+    const stack = new DisposableStack();
+    const style = document.createElement("style");
+    style.textContent = appCss;
+    document.head.append(style);
+    stack.defer(() => style.remove());
+    const previousSettings = getClientSettings();
+    stack.defer(() => __setClientSettingsForTests(previousSettings));
+    __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, boringSidebarEnabled: true });
+    const folder = project("folder");
+    const environmentId = folder.environmentId;
+    const row = (id: string) => ({
+      ...makeThreadFixture({
+        environmentId,
+        id: ThreadId.make(id),
+        projectId: folder.id,
+        title: `${id} with a title far too long for one line of the sidebar`,
+        latestRun: {
+          runId: RunId.make(`run-${id}`),
+          status: "completed",
+          requestedAt: "2026-01-01T00:00:00.000Z",
+          startedAt: "2026-01-01T00:00:00.000Z",
+          completedAt: "2026-01-01T00:02:00.000Z",
+        },
+      } as Parameters<typeof makeThreadFixture>[0]),
+      lastVisitedAt: "2026-01-01T00:01:00.000Z",
+      runtime: null,
+    });
+    const threads = [row("open"), row("other")];
+    vi.mocked(useProjects).mockReturnValue([folder]);
+    vi.mocked(useQuietThreadShells).mockReturnValue(threads);
+    vi.mocked(useServerConfigs).mockReturnValue(
+      new Map([
+        [
+          environmentId,
+          { environment: { capabilities: {} } } as unknown as EnvironmentServerConfig,
+        ],
+      ]),
+    );
+    vi.mocked(useThreadRouteTarget).mockReturnValue({
+      kind: "server",
+      threadRef: { environmentId, threadId: threads[0]!.id },
+    });
+    const screen = await render(
+      <SidebarProvider>
+        <div className="flex w-64 min-w-0 flex-col overflow-hidden">
+          <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+        </div>
+      </SidebarProvider>,
+    );
+    stack.defer(() => void screen.unmount());
+    await expect.element(screen.getByText(threads[1]!.title).first()).toBeVisible();
+    const item = (id: string) =>
+      screen.container.querySelector<HTMLElement>(`[data-thread-item$="${id}"]`)!;
+    return { stack, item };
+  }
+
+  it("marks a finished run Done, except in the thread being read", async () => {
+    const { stack, item } = await renderFolderRows();
+    using _stack = stack;
+    expect(item("other").querySelector('[role="status"]')?.textContent).toBe("Done");
+    expect(item("open").querySelector('[role="status"]')).toBeNull();
+  });
+
+  it("keeps the title's width when hover shows the Settle button", async () => {
+    const { stack, item } = await renderFolderRows();
+    using _stack = stack;
+    for (const id of ["open", "other"]) {
+      const title = () =>
+        item(id).querySelector("[data-sidebar-row] span.truncate")!.getBoundingClientRect();
+      const before = title();
+      await userEvent.hover(item(id).querySelector("[data-sidebar-row]")!);
+      const button = item(id).querySelector("[data-row-action]")!.getBoundingClientRect();
+      expect(title().width).toBe(before.width);
+      expect(button.left).toBeGreaterThanOrEqual(before.right);
+    }
+  });
+});

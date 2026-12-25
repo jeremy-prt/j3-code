@@ -8,6 +8,12 @@ import {
   threadFindTakesEscape,
 } from "../components/chat/composerFocusRedirect";
 import { stashDrawerTakesEscape } from "../components/chat/ComposerStashMenu";
+import {
+  commandeDroiteDisponible,
+  estCommandeDroiteSeule,
+  LIBELLE_COMMANDE_DROITE,
+  suivreCommandeDroite,
+} from "../components/j3/commandeDroite";
 import { useClientSettings } from "../hooks/useSettings";
 import { resolveShortcutCommand, shortcutLabelForCommand } from "../keybindings";
 import { isElementOfAnyWindow, useOwnerWindow } from "../lib/ownerWindow";
@@ -180,6 +186,40 @@ function beginHold(press: HoldPress) {
   press.view.addEventListener("blur", releaseHoldOnBlur);
 }
 
+// Commande droite sert aussi aux raccourcis (Cmd+C) : une autre touche annule le démarrage,
+// et l'arrêt attend le relâchement.
+function dicterAvecCommandeDroite(
+  view: Window,
+  speech: SpeechActions,
+  mode: HoldPress["mode"],
+  code: string,
+) {
+  if (speech.state.phase === "recording") {
+    const recording = speech.bindRecording();
+    suivreCommandeDroite(view, { relachee: () => void recording.stop() });
+    return;
+  }
+  const startedAt = performance.now();
+  // Avant beginHold : sur « blur », le premier inscrit passe en premier.
+  suivreCommandeDroite(view, {
+    combinee: cancelHold,
+    fenetreQuittee: () => {
+      if (performance.now() - startedAt < HOLD_THRESHOLD_MS) cancelHold();
+    },
+  });
+  holdGeneration += 1;
+  beginHold({
+    view,
+    generation: holdGeneration,
+    code,
+    modifiers: [],
+    startedAt,
+    mode,
+    starting: speech.start(),
+    recording: speech.bindRecording(),
+  });
+}
+
 export function useDictationShortcut(input: ShortcutInput) {
   const view = useOwnerWindow();
   const id = useRef(Symbol("dictation-target"));
@@ -226,6 +266,13 @@ export function useDictationShortcut(input: ShortcutInput) {
       }
       const { keybindings, terminalOpen, modelPickerOpen, disabled } = current.current;
       const previewFocus = current.current.previewFocus ?? false;
+      if (estCommandeDroiteSeule(event)) {
+        const { phase } = speech.state;
+        const pret = (phase === "idle" || phase === "error") && speech.available && !disabled;
+        if (getTerminalFocusOwner(view.document) === null && (pret || phase === "recording"))
+          dicterAvecCommandeDroite(view, speech, mode, event.code);
+        return;
+      }
       const command = resolveShortcutCommand(event, keybindings, {
         matchCommand: (candidate) => candidate === "composer.dictation",
         readContext: () => ({
@@ -278,6 +325,7 @@ export function useDictationShortcut(input: ShortcutInput) {
     };
   }, [mode, subscribeKeys, view]);
 
+  if (commandeDroiteDisponible()) return LIBELLE_COMMANDE_DROITE;
   return shortcutLabelForCommand(input.keybindings, "composer.dictation", {
     context: { terminalFocus: false, terminalOpen: input.terminalOpen },
   });

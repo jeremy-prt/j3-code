@@ -58,14 +58,14 @@ retoucher(
     "backgroundColor: window.getBackgroundColor(),",
     'vibrancy: "under-window", visualEffectState: "active", backgroundColor: "#00000000",',
   ],
-  // Sans taille enregistrée, la fenêtre prend presque tout l'écran, avec une marge plus fine sur un MacBook.
+  // Sans taille enregistrée, la fenêtre prend presque tout l'écran, avec 36 px de marge sur un MacBook.
   // L'ancienne taille par défaut de T3 a pu être enregistrée sans avoir été choisie : elle ne compte pas.
   [
     "function resolveInitialMainWindowBounds(",
     `function tailleOuvertureJ3() {
 	const { x, y, width, height } = electron.screen.getPrimaryDisplay().workArea;
 	const petit = width < 1800;
-	const l = Math.round(width * (petit ? 0.97 : 0.88)), h = Math.round(height * (petit ? 0.97 : 0.9));
+	const l = petit ? width - 72 : Math.round(width * 0.88), h = petit ? height - 72 : Math.round(height * 0.9);
 	return { x: x + Math.round((width - l) / 2), y: y + Math.round((height - h) / 2), width: l, height: h };
 }
 function tailleChoisie(b) {

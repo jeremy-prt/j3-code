@@ -12,7 +12,7 @@ La branche `j3` est T3 Code à la version écrite dans `BASE`, plus l'interface 
 
 - Toute modif d'interface à conserver s'ajoute dans [A-GARDER.md](A-GARDER.md). `node j3/verifier.mjs` contrôle la liste.
 - Contrôler les fichiers modifiés avec `pnpm exec effect-tsgo vp check <fichiers>` : `vp run check` échoue ici, tout le dépôt n'est pas installé.
-- Tests navigateur : Playwright n'a pas son Chromium ici. Mettre `playwright({ launchOptions: { channel: "chrome" } })` dans `apps/web/vite.config.ts` le temps des tests, sans le committer.
+- Tests navigateur : Playwright n'a pas la version de Chromium attendue, et Chrome n'est plus installé. Mettre `playwright({ launchOptions: { executablePath: "<chrome-headless-shell de ~/Library/Caches/ms-playwright>" } })` dans `apps/web/vite.config.ts` le temps des tests, sans le committer.
 - Deux thèmes : `j3` (par défaut) et `j3-verre` (verre dépoli, le bureau se voit en flou derrière la fenêtre). On passe de l'un à l'autre dans Réglages > Apparence.
 - Terminal comme dans Brume (suggestions, menu Tab, couleurs) : charger `j3/terminal.zsh` à la fin du `.zshrc`. Il ne fait rien hors du terminal de J3.
 - Un thème modifié depuis les réglages de l'app se ramène ici avec `j3/theme.sh --reprendre`.

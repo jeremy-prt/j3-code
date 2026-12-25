@@ -232,6 +232,7 @@ export function ChatMarkdownImage(props: {
   readonly src: string | null;
   readonly sourceFailed?: boolean | undefined;
   readonly unavailableDetail?: string | undefined;
+  readonly hideUnavailable?: boolean | undefined;
   readonly alt: string;
   readonly copyMarkdown: string | undefined;
   readonly standalone: boolean;
@@ -299,6 +300,8 @@ export function ChatMarkdownImage(props: {
       </MediaActions>
     );
   }
+  // J3: a deleted file leaves no frame; one the user can fix by pairing again still says so.
+  if (failed && props.hideUnavailable && !props.unavailableDetail) return null;
   if (!props.standalone) {
     return failed ? (
       <ChatMarkdownImageFallback
@@ -472,6 +475,8 @@ export const ChatMarkdownAssetImage = memo(function ChatMarkdownAssetImage(props
   readonly fallbackSrc?: string | undefined;
   readonly workspaceRoot?: string | undefined;
   readonly workspaceMutationId?: string | null | undefined;
+  /** Draw nothing, rather than an unavailable frame, once the file is gone. */
+  readonly hideUnavailable?: boolean | undefined;
   readonly onImageExpand?: ((preview: ExpandedImagePreview) => void) | undefined;
 }) {
   const gt = useGT();
@@ -556,6 +561,7 @@ export const ChatMarkdownAssetImage = memo(function ChatMarkdownAssetImage(props
       src={src}
       sourceFailed={unavailable}
       unavailableDetail={unavailableDetail}
+      hideUnavailable={props.hideUnavailable}
       alt={props.alt}
       copyMarkdown={props.copyMarkdown}
       standalone={props.standalone ?? true}

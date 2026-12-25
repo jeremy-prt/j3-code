@@ -54,7 +54,6 @@ import {
   CircleCheckIcon,
   CircleDotDashedIcon,
   ClockIcon,
-  CloudIcon,
   FolderGit2Icon,
   GitBranchIcon,
   MicIcon,
@@ -110,6 +109,7 @@ import {
   CircleAlertFilledIcon,
   CircleCheckFilledIcon,
   CircleHelpFilledIcon,
+  CloudFilledIcon,
   ShieldAlertFilledIcon,
   UserAlertFilledIcon,
   UserFilledIcon,
@@ -1730,7 +1730,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       side="top"
       label={remoteLabel}
     >
-      <CloudIcon aria-hidden className="size-3.5 shrink-0 fill-current text-foreground/80" />
+      <CloudFilledIcon aria-hidden className="size-3.5 shrink-0 text-foreground/80" />
     </SharedTooltipTrigger>
   ) : null;
   const providerIcon = (

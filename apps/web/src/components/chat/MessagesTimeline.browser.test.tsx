@@ -51,7 +51,7 @@ import {
   type PendingApproval,
   deriveTimelineEntriesFromVisibleTurnItems,
 } from "../../session-logic";
-import { ViewedImagesTimelineRow } from "./TimelineWorkEntryRow";
+import { ViewedImageThumbnails } from "./TimelineWorkEntryRow";
 import { thoughtPreviewMarkdown } from "./TimelineWorkEntryRow.logic";
 import { wordsHast } from "~/markdown/wordsHast";
 import { TimelineRowCtx } from "./timelineRowContext";
@@ -1918,7 +1918,11 @@ describe("MessagesTimeline attachments", () => {
     await vi.waitFor(() => expect(one!.isConnected).toBe(false));
   });
 
-  it("shows a viewed image only once it has been read", async () => {
+  it("draws nothing for a viewed image whose file is gone", async () => {
+    stubbedAsset.failed = true;
+    onTestFinished(() => {
+      stubbedAsset.failed = false;
+    });
     await using screen = await renderElement(
       <TimelineRowCtx
         value={
@@ -1929,20 +1933,10 @@ describe("MessagesTimeline attachments", () => {
           } as never
         }
       >
-        <ViewedImagesTimelineRow
-          row={{
-            kind: "viewed-images",
-            id: "viewed",
-            createdAt: CREATED_AT,
-            images: [
-              { path: "/repo/read.png", pending: false },
-              { path: "/repo/running.png", pending: true },
-            ],
-          }}
-        />
+        <ViewedImageThumbnails images={[{ path: "/repo/deleted.png", pending: false }]} />
       </TimelineRowCtx>,
     );
-    expect(screen.container.querySelector("[data-image-gallery]")?.children).toHaveLength(1);
+    expect(screen.container.querySelector("[data-image-gallery]")?.children).toHaveLength(0);
   });
 
   it("opens a viewed image as a gallery of the images beside it", async () => {
@@ -1962,16 +1956,11 @@ describe("MessagesTimeline attachments", () => {
           } as never
         }
       >
-        <ViewedImagesTimelineRow
-          row={{
-            kind: "viewed-images",
-            id: "viewed",
-            createdAt: CREATED_AT,
-            images: ["/repo/first.png", "/repo/second.png", "/repo/third.png"].map((path) => ({
-              path,
-              pending: false,
-            })),
-          }}
+        <ViewedImageThumbnails
+          images={["/repo/first.png", "/repo/second.png", "/repo/third.png"].map((path) => ({
+            path,
+            pending: false,
+          }))}
         />
       </TimelineRowCtx>,
     );

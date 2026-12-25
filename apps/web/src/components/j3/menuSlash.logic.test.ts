@@ -2,7 +2,11 @@ import { ProviderDriverKind } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import type { ComposerCommandItem } from "../chat/ComposerCommandMenu";
-import { noterSkill, rangerMenuSlash, USAGE_DE_DEPART } from "./menuSlash.logic";
+import {
+  nextComposerMenuIndex,
+  resolveComposerMenuActiveItemId,
+} from "../chat/composerMenuHighlight";
+import { type GroupeSlash, noterSkill, rangerMenuSlash, USAGE_DE_DEPART } from "./menuSlash.logic";
 
 const provider = ProviderDriverKind.make("claudeAgent");
 const MAINTENANT = Date.UTC(2026, 11, 25);
@@ -24,7 +28,8 @@ const commande = (name: string): ComposerCommandItem => ({
   label: `/${name}`,
   description: "",
 });
-const labels = (items: ReadonlyArray<ComposerCommandItem>) => items.map((item) => item.label);
+const labels = (groupes: ReadonlyArray<GroupeSlash>) =>
+  groupes.flatMap(({ items }) => items.map((item) => item.label));
 
 const SKILLS = ["anthropic-skills:docx", "j-apex", "j-commit", "j-resume", "j-review", "j-ship"];
 const ITEMS = [commande("goal"), commande("compact"), ...[...SKILLS, "j-subagent"].map(skill)];
@@ -36,7 +41,6 @@ describe("rangerMenuSlash", () => {
       "/j-resume",
       "/j-subagent",
       "/j-review",
-      "/j-commit",
       "Tous les skills",
       "/compact",
       "Toutes les commandes",
@@ -86,5 +90,66 @@ describe("rangerMenuSlash", () => {
     expect(labels(rangerMenuSlash([skill("j-ship")], USAGE_DE_DEPART, null, MAINTENANT))).toEqual([
       "/j-ship",
     ]);
+  });
+
+  const chercher = (items: ComposerCommandItem[], recherche: string) =>
+    rangerMenuSlash(items, USAGE_DE_DEPART, null, MAINTENANT, recherche);
+
+  it("garde la séparation pendant la frappe, quatre lignes au plus de chaque côté", () => {
+    const items = [
+      ...["jet", "jobs", "join", "json", "jump"].map(commande),
+      ...["j-a", "j-b", "j-ship", "j-c", "j-resume"].map(skill),
+    ];
+    const groupes = chercher(items, "j");
+    expect(groupes.map(({ titre }) => titre)).toEqual(["Skills", "Commandes"]);
+    expect(labels(groupes)).toEqual([
+      "/j-ship",
+      "/j-resume",
+      "/j-a",
+      "/j-b",
+      "Tous les skills correspondants",
+      "/jet",
+      "/jobs",
+      "/join",
+      "/json",
+      "Toutes les commandes correspondantes",
+    ]);
+  });
+
+  it("n'écarte ce que seule la description a trouvé que si un nom correspond", () => {
+    const items = [commande("model"), commande("btw"), skill("j-ship")];
+    expect(labels(chercher(items, "mo"))).toEqual(["/model"]);
+    expect(labels(chercher(items, "annexe"))).toEqual(["/j-ship", "/model", "/btw"]);
+  });
+
+  it("place en tête le nom tapé en entier, dans son groupe comme entre les groupes", () => {
+    const items = [commande("doctor"), skill("doctor-who"), skill("anthropic-skills:docx")];
+    expect(labels(chercher(items, "doctor"))[0]).toBe("/doctor");
+    expect(labels(chercher(items, "docx"))[0]).toBe("/anthropic-skills:docx");
+  });
+});
+
+describe("sélection du menu", () => {
+  const items = [{ id: "menu:retour" }, { id: "a" }, { id: "b" }];
+  const selection = (selectsFirst: boolean, highlightedItemId: string | null = null) =>
+    resolveComposerMenuActiveItemId({
+      items,
+      highlightedItemId,
+      currentSearchKey: "cle",
+      highlightedSearchKey: "cle",
+      selectsFirst,
+    });
+
+  it("ne choisit rien d'avance dans le menu « / »", () => {
+    expect(selection(false)).toBeNull();
+    expect(selection(false, "b")).toBe("b");
+    expect(selection(true)).toBe("menu:retour");
+  });
+
+  it("commence à la première entrée, puis boucle", () => {
+    expect(nextComposerMenuIndex(items, null, "ArrowDown")).toBe(1);
+    expect(nextComposerMenuIndex(items.slice(1), null, "ArrowDown")).toBe(0);
+    expect(nextComposerMenuIndex(items, null, "ArrowUp")).toBe(2);
+    expect(nextComposerMenuIndex(items, "b", "ArrowDown")).toBe(0);
   });
 });

@@ -291,7 +291,7 @@ import {
 } from "./ComposerPrimaryActions";
 import { ComposerFooterPrimaryActions } from "./ComposerFooterControls";
 import { ComposerPendingUserInputPanel } from "./ComposerPendingUserInputPanel";
-import { resolveComposerMenuActiveItemId } from "./composerMenuHighlight";
+import { nextComposerMenuIndex, resolveComposerMenuActiveItemId } from "./composerMenuHighlight";
 import { buildPullRequestReferenceContext } from "../pullRequest/pullRequestDetail.logic";
 import { getComposerPromptInjectionState, getComposerReasoningStep } from "./composerProviderState";
 import { readPromptUltrathink } from "./TraitsPicker";
@@ -1533,6 +1533,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   if (slashSection !== null && composerTrigger?.kind !== "slash-command") setSlashSection(null);
   const {
     items: composerMenuItems,
+    slashGroups,
     isLoading: isComposerMenuLoading,
     emptyState: composerMenuEmptyState,
   } = useComposerMenuItems({
@@ -1573,6 +1574,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     highlightedItemId: composerHighlightedItemId,
     currentSearchKey: composerMenuSearchKey,
     highlightedSearchKey: composerHighlightedSearchKey,
+    selectsFirst: composerTrigger?.kind !== "slash-command",
   });
   const activeComposerMenuItem =
     composerMenuItems.find((item) => item.id === activeComposerMenuItemId) ?? null;
@@ -2857,14 +2859,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
 
   const nudgeComposerMenuHighlight = (key: "ArrowDown" | "ArrowUp") => {
     if (composerMenuItems.length === 0) return;
-    const highlightedIndex = composerMenuItems.findIndex(
-      (item) => item.id === activeComposerMenuItemId,
-    );
-    const normalizedIndex = highlightedIndex >= 0 ? highlightedIndex : key === "ArrowDown" ? -1 : 0;
-    const offset = key === "ArrowDown" ? 1 : -1;
-    const nextIndex =
-      (normalizedIndex + offset + composerMenuItems.length) % composerMenuItems.length;
-    const nextItem = composerMenuItems[nextIndex];
+    const nextItem =
+      composerMenuItems[nextComposerMenuIndex(composerMenuItems, activeComposerMenuItemId, key)];
     setComposerHighlightedItemId(nextItem?.id ?? null);
     setComposerHighlightedSearchKey(composerMenuSearchKey);
   };
@@ -5138,11 +5134,15 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
               <DeferredComposerCommandMenuLayer
                 open={composerSuggestionsVisible}
                 anchor={composerMenuAnchor}
+                floating={composerTriggerKind === "slash-command"}
+                query={composerTrigger?.query ?? ""}
               >
                 {dictationPill}
                 <ComposerCommandMenu
                   listId={composerSuggestionListId}
                   items={composerMenuItems}
+                  slashGroups={slashGroups}
+                  query={composerTrigger?.query.trim() ?? ""}
                   resolvedTheme={resolvedTheme}
                   isLoading={isComposerMenuLoading}
                   triggerKind={composerTriggerKind}

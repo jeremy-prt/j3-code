@@ -27,6 +27,7 @@ export function WorkspaceFileDropOverlay() {
 export function ScrollToEndButton(props: {
   readonly bottom: number;
   readonly enCours?: boolean;
+  readonly enFile?: number;
   readonly summary: string | null;
   readonly onScrollToEnd: () => void;
 }) {
@@ -53,6 +54,14 @@ export function ScrollToEndButton(props: {
         ) : (
           <ArrowDownIcon className="size-4.5" strokeWidth={1.75} />
         )}
+        {props.enFile ? (
+          <span
+            aria-hidden
+            className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-foreground px-1 font-medium text-3xs text-background tabular-nums"
+          >
+            {props.enFile}
+          </span>
+        ) : null}
         <span className="sr-only">
           <T>Scroll to end</T>
           {props.summary === null ? null : <> · {props.summary}</>}

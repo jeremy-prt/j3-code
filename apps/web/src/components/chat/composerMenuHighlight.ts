@@ -5,11 +5,9 @@ export function resolveComposerMenuActiveItemId(input: {
   highlightedItemId: string | null;
   currentSearchKey: string | null;
   highlightedSearchKey: string | null;
+  /** Faux pour « / » : sa description ne doit s'ouvrir que si on va chercher une ligne. */
+  selectsFirst: boolean;
 }): string | null {
-  if (input.items.length === 0) {
-    return null;
-  }
-
   if (
     input.currentSearchKey === input.highlightedSearchKey &&
     input.highlightedItemId &&
@@ -18,6 +16,19 @@ export function resolveComposerMenuActiveItemId(input: {
     return input.highlightedItemId;
   }
 
-  // Une section ouverte commence sur sa première entrée, pas sur la ligne de retour.
-  return (input.items.find((item) => item.id !== ID_RETOUR) ?? input.items[0])?.id ?? null;
+  return input.selectsFirst ? (input.items[0]?.id ?? null) : null;
+}
+
+/** La première flèche arrive sur la première entrée d'une section ouverte, pas sur le retour. */
+export function nextComposerMenuIndex(
+  items: ReadonlyArray<{ id: string }>,
+  activeItemId: string | null,
+  key: "ArrowDown" | "ArrowUp",
+): number {
+  const current = items.findIndex((item) => item.id === activeItemId);
+  if (current === -1) {
+    if (key === "ArrowUp") return items.length - 1;
+    return items[0]?.id === ID_RETOUR && items.length > 1 ? 1 : 0;
+  }
+  return (current + (key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
 }

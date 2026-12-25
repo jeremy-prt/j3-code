@@ -1,4 +1,6 @@
 import { deplacementVisible } from "./mouvementFil.logic";
+import { suivreEnDouceur } from "./suiviFluide";
+import { creerRevelation } from "./revelationTexte";
 import { DUREE_ACCUEIL_MS, COURBE_ACCUEIL, departDeLAccueil } from "./departAccueil";
 
 const COURBE = "cubic-bezier(0.22, 1, 0.36, 1)";
@@ -175,19 +177,13 @@ export function animerFil(defilant: HTMLElement, lireEtat: () => EtatFil): () =>
     hauteurContenu = defilant.scrollHeight;
   };
 
-  /** Une réponse grandit paragraphe par paragraphe, sans changer de ligne. */
-  const adoucirParagraphes = (mutations: ReadonlyArray<MutationRecord>) => {
-    for (const { target, addedNodes, previousSibling, nextSibling } of mutations) {
-      if (!previousSibling || nextSibling || !(target instanceof HTMLElement)) continue;
-      if (!target.matches(".chat-markdown")) continue;
-      const id = target.closest<HTMLElement>("[data-timeline-row-id]")?.dataset.timelineRowId;
-      if (id === undefined || !positions.has(id)) continue;
-      for (const noeud of addedNodes) if (noeud instanceof HTMLElement) apparaitre(noeud, 0);
-    }
-  };
+  const revelation = creerRevelation(defilant);
+  const suivi = suivreEnDouceur(defilant, revelation);
 
   const suivre = (mutations: ReadonlyArray<MutationRecord>) => {
+    if (mutations.length > 0 && mutations.every(revelation.vientDeMoi)) return;
     const etat = lireEtat();
+    revelation.suivre(etat);
     if (!etat.anime) {
       // Hors d'un tour, mesurer à chaque rendu ralentirait le défilement pour rien.
       clearTimeout(releveDiffere);
@@ -195,7 +191,6 @@ export function animerFil(defilant: HTMLElement, lireEtat: () => EtatFil): () =>
       return;
     }
     clearTimeout(releveDiffere);
-    adoucirParagraphes(mutations);
     const suivantes = relever();
     const defilementActuel = defilant.scrollTop;
     const hauteurActuelle = defilant.scrollHeight;
@@ -330,6 +325,7 @@ export function animerFil(defilant: HTMLElement, lireEtat: () => EtatFil): () =>
     const saut = defilant.scrollTop - defilement;
     defilement = defilant.scrollTop;
     const maintenant = performance.now();
+    if (suivi.actif()) return;
     if (maintenant - dernierRepli > RECALAGE_MS || maintenant - dernierGeste < 500) return;
     const vue = defilant.clientHeight;
     if (Math.abs(saut) < 0.5 || Math.abs(saut) > vue) return;
@@ -356,6 +352,8 @@ export function animerFil(defilant: HTMLElement, lireEtat: () => EtatFil): () =>
   suivre([]);
   return () => {
     clearTimeout(releveDiffere);
+    suivi.arreter();
+    revelation.arreter();
     observateur.disconnect();
     defilant.removeEventListener("scroll", surDefilement);
     for (const geste of gestes) window.removeEventListener(geste, surGeste, { capture: true });

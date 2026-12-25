@@ -3648,9 +3648,9 @@
     ]
   ],
   "e9f7bbee69f6ff6b": [["items"], " et ", ["last"]],
-  "6c9cb181dee397d3": ["En attente · ", ["label"]],
+  "6c9cb181dee397d3": ["Toujours en cours · ", ["label"]],
   "d6e16bc660376879": ["En cours · ", ["label"]],
-  "82aeb2358dc16045": ["En attente de ", ["groups"]],
+  "82aeb2358dc16045": ["Toujours en cours : ", ["groups"]],
   "1bd9dfcadea4c554": ["Exécution de ", ["groups"]],
   "4b4347a583a51a97": "Attend ton action",
   "2b33fbdee40824e8": "Attend ton action",

@@ -4395,6 +4395,7 @@ export default function ChatView(props: ChatViewProps) {
               <FlecheBas
                 visible={showScrollToBottom && !isThreadFindActive}
                 enCours={isWorking}
+                enFile={queuedRunCount}
                 bottom={scrollToEndClearance + 4}
                 summary={scrollToEndSummary}
                 onScrollToEnd={() => scrollToEnd(true)}

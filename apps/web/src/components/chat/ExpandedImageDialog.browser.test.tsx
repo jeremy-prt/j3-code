@@ -91,6 +91,9 @@ describe("ExpandedImageDialog", () => {
       const next = page.getByRole("button", { name: "Next media" });
       await expect.element(previous).toHaveAttribute("aria-disabled", "true");
       await expect.element(page.getByRole("img", { name: "red.svg" })).toBeVisible();
+      // The dialog takes focus a moment after it shows; until then the page gets the key.
+      const popup = document.querySelector('[data-slot="dialog-popup"]');
+      await vi.waitFor(() => expect(popup?.contains(document.activeElement)).toBe(true));
       await userEvent.keyboard("{ArrowRight}");
       await expect.element(page.getByRole("img", { name: "green.svg" })).toBeVisible();
       await expect.element(next).toHaveAttribute("aria-disabled", "true");

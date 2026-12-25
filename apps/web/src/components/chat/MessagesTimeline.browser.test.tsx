@@ -345,6 +345,9 @@ it("opens Edit on the first destination prompt and only offers a conversation re
   expect(onConfirm).toHaveBeenCalledWith(1, MessageId.make("destination"), false);
 });
 
+// J3 : une réponse s'écrit peu à peu, le bas est donc rejoint un peu plus tard.
+const J3_WRITES_REPLY = { timeout: 5_000 };
+
 describe("MessagesTimeline work rows", () => {
   it("stays at the end when a shorter question reveals an unmeasured earlier reply", async () => {
     setup();
@@ -507,7 +510,7 @@ describe("MessagesTimeline work rows", () => {
         ]}
       />,
     );
-    await vi.waitFor(() => expect(distanceFromEnd()).toBeLessThan(2));
+    await vi.waitFor(() => expect(distanceFromEnd()).toBeLessThan(2), J3_WRITES_REPLY);
   });
 
   it("pins the live end immediately when the timeline narrows or shrinks during a turn", async () => {
@@ -543,9 +546,9 @@ describe("MessagesTimeline work rows", () => {
     using scrollTo = vi.spyOn(viewport, "scrollTo");
     const pinnedEnd = (behavior: ScrollBehavior) =>
       vi.waitFor(() => {
-        expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ behavior }));
+        expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ behavior }));
         expect(distanceFromEnd()).toBeLessThan(2);
-      });
+      }, J3_WRITES_REPLY);
 
     // Read after Legend's resize observers and their microtasks, before the frame paints.
     const distanceAfterResize = (change: () => void) =>
@@ -565,6 +568,7 @@ describe("MessagesTimeline work rows", () => {
     await vi.waitFor(() =>
       expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ behavior: "smooth" })),
     );
+    scrollTo.mockClear();
     expect(
       await distanceAfterResize(() => {
         container.style.width = "380px";
@@ -573,6 +577,7 @@ describe("MessagesTimeline work rows", () => {
     await pinnedEnd("instant");
 
     // Normal streaming growth with a steady viewport still scrolls smoothly.
+    scrollTo.mockClear();
     await screen.rerender(
       <MessagesTimeline
         {...props}

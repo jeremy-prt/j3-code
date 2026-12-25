@@ -2117,7 +2117,7 @@ code {
 }
 
 .fleche-bas[data-en-cours] > button {
-  border-color: rgb(217 119 87 / 28%) !important;
+  border-color: color-mix(in srgb, var(--foreground) 16%, transparent) !important;
 }
 
 .fleche-bas-sort {
@@ -2134,7 +2134,7 @@ code {
   position: absolute;
   inset: 0;
   border-radius: 9999px;
-  background: #d97757;
+  background: var(--foreground);
 }
 
 .fleche-bas-points > :first-child {
@@ -2602,6 +2602,32 @@ code {
     [data-language="plaintext" i]
   ) {
   color: var(--contrast-foreground) !important;
+}
+
+/* J3 : le texte reçu par paragraphes s'écrit au fil de l'eau (revelationTexte.ts). */
+.chat-markdown[data-revelation] {
+  overflow-y: clip;
+
+  & ::highlight(j3-attente) {
+    color: transparent;
+  }
+
+  & ::highlight(j3-fondu-1) {
+    color: color-mix(in srgb, var(--foreground) 25%, transparent);
+  }
+
+  & ::highlight(j3-fondu-2) {
+    color: color-mix(in srgb, var(--foreground) 50%, transparent);
+  }
+
+  & ::highlight(j3-fondu-3) {
+    color: color-mix(in srgb, var(--foreground) 75%, transparent);
+  }
+}
+
+/* Copier, répondre et l'heure attendent la fin du texte, sinon ils descendent avec lui. */
+[data-ecriture] [data-assistant-meta] {
+  opacity: 0;
 }
 
 /* Paragraphs and code blocks arrive in chunks while a response streams. Fade
@@ -3114,7 +3140,7 @@ code {
   [data-simple-composer="stacked"] {
     & [data-chat-composer-body] {
       grid-area: 1 / 1 / auto / -1;
-      padding: 0.375rem 0.625rem 0.125rem;
+      padding: 0 0.625rem 0.125rem;
     }
     & [data-chat-composer-footer] > .me-2 {
       grid-area: 2 / 1;
@@ -3127,6 +3153,19 @@ code {
     & [data-chat-composer-footer-controls] {
       grid-area: 3 / 1 / auto / -1;
     }
+  }
+}
+
+/* J3 : au premier retour à la ligne, le texte passe au-dessus du « + » en glissant. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-simple-composer="stacked"] [data-chat-composer-body] {
+    animation: saisie-empilee 140ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+}
+
+@keyframes saisie-empilee {
+  from {
+    transform: translateX(1.9375rem);
   }
 }
 
@@ -3211,8 +3250,13 @@ body:has(.composer-context-tray:not([data-compact]) button[data-composer-context
   pointer-events: none;
 }
 
-/* Menu « / » : un trait sous « Tous les skills », et sous le retour quand une section est ouverte. */
-[data-menu-section="skills"],
+/* Menu « / » : un trait entre skills et commandes, et sous le retour d'une section ouverte. */
+[data-menu-group] + [data-menu-group] {
+  margin-top: 0.25rem;
+  border-top: 1px solid var(--border);
+  padding-top: 0.25rem;
+}
+
 [data-menu-section="retour"] {
   margin-bottom: 0.5625rem;
 

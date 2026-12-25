@@ -4606,6 +4606,7 @@ export default function ChatView(props: ChatViewProps) {
                                 permissionsShownInStrip={
                                   showComposerContextStrip && !isServerThread
                                 }
+                                nouvelleConversation={isDraftHeroState}
                                 controlsHost={
                                   showComposerContextStrip && !isMobileViewport
                                     ? composerControlsHost

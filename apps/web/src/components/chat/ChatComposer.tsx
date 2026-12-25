@@ -582,6 +582,8 @@ export interface ChatComposerProps {
   permissionsShownInStrip: boolean;
   /** Element in the row under the card that holds the model, effort and permissions, like Claude. */
   controlsHost?: HTMLElement | null;
+  /** Une nouvelle conversation s'ouvre sur deux lignes, puis passe sur une seule. */
+  nouvelleConversation?: boolean;
 
   promptRef: React.RefObject<string>;
   composerImagesRef: React.RefObject<ComposerImageAttachment[]>;
@@ -1410,9 +1412,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     (queuedTiles?.length ?? 0) > 0;
   // Reste empilé jusqu'à ce que la saisie soit vide : la largeur gagnée ferait sinon
   // revenir le texte sur une ligne, puis repartir.
-  const [isComposerStacked, setIsComposerStacked] = useState(false);
-  if (wantsStackedComposer && !isComposerStacked) setIsComposerStacked(true);
-  if (!wantsStackedComposer && isComposerStacked && prompt === "") setIsComposerStacked(false);
+  const [keepsStackedComposer, setKeepsStackedComposer] = useState(false);
+  if (wantsStackedComposer && !keepsStackedComposer) setKeepsStackedComposer(true);
+  if (!wantsStackedComposer && keepsStackedComposer && prompt === "")
+    setKeepsStackedComposer(false);
+  const isComposerStacked = props.nouvelleConversation || keepsStackedComposer;
   // A pending question stays expanded: its card moves into the banner dock,
   // so collapsing would leave the surface empty and squashed beneath it.
   const isComposerCollapsedMobile =
@@ -4976,8 +4980,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
             data-simple-composer={
               !isMobileViewport &&
               !activePendingProgress &&
-              !speechDownload &&
-              speechInput.state.phase === "idle" &&
               !props.resumeCompactionTokens &&
               !providerInputSubmissionError &&
               !composerSubmissionError

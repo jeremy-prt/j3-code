@@ -1730,7 +1730,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       side="top"
       label={remoteLabel}
     >
-      <CloudIcon aria-hidden className="size-3.5 shrink-0 text-icon-muted" />
+      <CloudIcon aria-hidden className="size-3.5 shrink-0 fill-current text-foreground/80" />
     </SharedTooltipTrigger>
   ) : null;
   const providerIcon = (

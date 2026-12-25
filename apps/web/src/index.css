@@ -2114,6 +2114,12 @@ code {
 .fleche-bas {
   --respiration: 650ms ease-in-out infinite alternate;
   animation: accueil-titre-entre 90ms ease-out;
+  transition: translate 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* La pastille de dictée garde sa place au-dessus de la saisie : la flèche passe par-dessus. */
+div:has(~ [data-chat-composer-overlay] [data-chat-composer-dictation-pill]) .fleche-bas {
+  translate: 0 -38px;
 }
 
 .fleche-bas[data-en-cours] > button {
@@ -2177,6 +2183,7 @@ code {
   .fleche-bas,
   .fleche-bas-points > span {
     animation: none !important;
+    transition: none;
   }
 
   .fleche-bas-sort {

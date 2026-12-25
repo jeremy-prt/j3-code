@@ -2440,12 +2440,10 @@ function TurnFoldTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "turn-
           agents={row.agents}
           label={error ? `${row.label} · ${error}` : row.label}
         />
-        <TimelineRowTimestamp
-          createdAt={row.createdAt}
-          timestampFormat={ctx.timestampFormat}
-          className="ms-auto"
-        />
-        {row.viewedImages ? <ViewedImageThumbnails images={row.viewedImages} /> : null}
+        <div className="-me-0.5 ms-auto flex shrink-0 items-center gap-1">
+          <TimelineRowTimestamp createdAt={row.createdAt} timestampFormat={ctx.timestampFormat} />
+          {row.viewedImages ? <ViewedImageThumbnails images={row.viewedImages} /> : null}
+        </div>
       </div>
       {loading ? <WorkHistorySkeleton /> : null}
     </div>

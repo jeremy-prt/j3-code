@@ -407,7 +407,7 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
                       disabled={showingAccessibilityDetails || imageUnavailable}
                       onClick={() => setEditing(true)}
                       size="icon"
-                      variant="media-close"
+                      variant="media-action"
                     />
                   }
                   label={gt`Draw on image`}

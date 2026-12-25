@@ -2131,12 +2131,13 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             {multiline || !shows("terminals") ? null : terminalStatusIcon}
             {multiline || !shows("issues") ? null : issueBadge}
             {multiline || outline ? null : remoteIcon}
-            {/* One-line rows show the provider's logo too, so the model is visible without hovering. */}
+            {/* One-line rows show the provider's logo too, so the model is visible without hovering.
+                J3: last on the row, so logos line up whatever the width of the time or status. */}
             {multiline || outline || !shows("agents") ? null : (
               <span
                 aria-hidden
                 className={cn(
-                  "pointer-events-none inline-flex shrink-0 items-center",
+                  "pointer-events-none order-last inline-flex shrink-0 items-center",
                   // The labelled button takes the logo's room too, so the title barely moves.
                   hoverControlRenders &&
                     variantAction !== "unsnooze" &&
@@ -2157,7 +2158,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               <span
                 className={cn(
                   "group/sidebar-action-slot relative ml-auto flex h-6 shrink-0 items-center justify-end",
-                  !outline && "min-w-8",
+                  !outline && !shows("agents") && "min-w-8",
                   props.sweepAction !== null && "hidden",
                   jumpHintLabel && JUMP_HINT_SLOT_CLASS_NAME,
                 )}

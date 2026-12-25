@@ -402,6 +402,7 @@ export function ViewedImagesTimelineRow({
       data-image-gallery
     >
       {row.images.map(({ path, pending }) => {
+        if (pending) return null;
         const image = resolveViewedImageAsset(path, {
           threadId: threadRef.threadId,
           workspaceRoot,
@@ -411,7 +412,6 @@ export function ViewedImagesTimelineRow({
             key={path}
             environmentId={threadRef.environmentId}
             resource={image.resource}
-            pending={pending}
             alt={image.alt}
             srcFragment={image.srcFragment}
             workspaceRoot={workspaceRoot}

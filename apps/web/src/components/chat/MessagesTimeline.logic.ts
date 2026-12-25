@@ -798,7 +798,8 @@ function viewedImagesRows(
   groupedEntries: ReadonlyArray<WorkLogEntry>,
 ): Array<Extract<MessagesTimelineRow, { kind: "viewed-images" }>> {
   const images = workEntriesViewedImages(groupedEntries);
-  return images.length === 0
+  // J3 : rien tant qu'aucune image n'est lue, le cadre gris durait autant que la commande d'avant.
+  return images.every(({ pending }) => pending)
     ? []
     : [{ kind: "viewed-images", id: `${groupId}:viewed-images`, createdAt, images }];
 }

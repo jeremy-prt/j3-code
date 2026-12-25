@@ -1918,6 +1918,33 @@ describe("MessagesTimeline attachments", () => {
     await vi.waitFor(() => expect(one!.isConnected).toBe(false));
   });
 
+  it("shows a viewed image only once it has been read", async () => {
+    await using screen = await renderElement(
+      <TimelineRowCtx
+        value={
+          {
+            threadRef: { environmentId: ENVIRONMENT_ID, threadId: ThreadId.make("thread-1") },
+            workspaceRoot: "/repo",
+            onImageExpand: vi.fn(),
+          } as never
+        }
+      >
+        <ViewedImagesTimelineRow
+          row={{
+            kind: "viewed-images",
+            id: "viewed",
+            createdAt: CREATED_AT,
+            images: [
+              { path: "/repo/read.png", pending: false },
+              { path: "/repo/running.png", pending: true },
+            ],
+          }}
+        />
+      </TimelineRowCtx>,
+    );
+    expect(screen.container.querySelector("[data-image-gallery]")?.children).toHaveLength(1);
+  });
+
   it("opens a viewed image as a gallery of the images beside it", async () => {
     stubbedAsset.url =
       "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";

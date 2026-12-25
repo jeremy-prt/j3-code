@@ -52,7 +52,6 @@ import {
   CircleAlertIcon,
   ChevronRightIcon,
   CircleCheckIcon,
-  CircleDashedIcon,
   CircleDotDashedIcon,
   ClockIcon,
   CloudIcon,
@@ -760,9 +759,26 @@ function RowIconButton(props: {
   );
 }
 
+/** J3: a tinted disc with a thick arc turning on its edge, as heavy as the done check. */
+function LoaderDisc({ className, ...props }: ComponentProps<"svg">) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={className} {...props}>
+      <circle cx="12" cy="12" r="11" fill="currentColor" opacity=".3" />
+      <path
+        ref={observeVisibleAnimation}
+        className="origin-center motion-safe:visible-animate-spin"
+        d="M12 3a9 9 0 0 1 9 9 9 9 0 0 1-4.5 7.8"
+        stroke="currentColor"
+        strokeWidth="4"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 const TOP_STATUS_ICONS = {
   connection: UnplugIcon,
-  working: CircleDashedIcon,
+  working: LoaderDisc,
   waiting: CircleDotDashedIcon,
   input: CircleHelpFilledIcon,
   action: UserAlertFilledIcon,
@@ -1443,6 +1459,12 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     (["top", "middle", "bottom"] as const).some((line) =>
       props.layout[line].some((token) => token.id === "title" && token.form === "wrap"),
     );
+  // Threads that run on another machine (the VPS) get a cloud before the time.
+  const primaryEnvironmentId = usePrimaryEnvironmentId();
+  const remoteLabel =
+    primaryEnvironmentId !== null && thread.environmentId !== primaryEnvironmentId
+      ? props.environmentLabel
+      : null;
   const title = isRenaming ? (
     <ThreadRenameInput
       title={renamingTitle}
@@ -1463,6 +1485,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         "min-w-0 text-start text-sm transition-opacity motion-reduce:transition-none",
         sidebarRowItemFlexClassName({ id: "title", form: null, key: "title" }, titleStretches),
         shouldRecede ? "font-normal" : "font-medium",
+        // J3: the title fades under the wider button instead of being cut again.
+        (variant === "slim" || variant === "folder") &&
+          props.settlementSupported &&
+          remoteLabel === null &&
+          "group-any-hover/sidebar-row:title-under-action",
         isRegeneratingTitle
           ? "relative truncate text-muted-foreground"
           : variant !== "slim"
@@ -1671,12 +1698,6 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   const branchName = checkoutThread.branch ? (
     <MiddleTruncate value={checkoutThread.branch} showTitle={false} />
   ) : null;
-  // Threads that run on another machine (the VPS) get a cloud before the provider logo.
-  const primaryEnvironmentId = usePrimaryEnvironmentId();
-  const remoteLabel =
-    primaryEnvironmentId !== null && thread.environmentId !== primaryEnvironmentId
-      ? props.environmentLabel
-      : null;
   const remoteIcon = remoteLabel ? (
     <SharedTooltipTrigger
       render={
@@ -2116,6 +2137,15 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               </span>
             )}
             {outline ? projectFavicon : null}
+            {/* J3: logo before the title, so it lines up and stays put on hover. */}
+            {multiline || outline || !shows("agents") ? null : (
+              <span
+                aria-hidden
+                className="pointer-events-none inline-flex min-w-4.5 shrink-0 items-center justify-center"
+              >
+                {providerIcon}
+              </span>
+            )}
             {draftIndicator}
             {title}
             {outline ? (
@@ -2130,23 +2160,6 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             {hostPressureIcon}
             {multiline || !shows("terminals") ? null : terminalStatusIcon}
             {multiline || !shows("issues") ? null : issueBadge}
-            {multiline || outline ? null : remoteIcon}
-            {/* One-line rows show the provider's logo too, so the model is visible without hovering.
-                J3: last on the row, so logos line up whatever the width of the time or status. */}
-            {multiline || outline || !shows("agents") ? null : (
-              <span
-                aria-hidden
-                className={cn(
-                  "pointer-events-none order-last inline-flex shrink-0 items-center",
-                  // The labelled button takes the logo's room too, so the title barely moves.
-                  hoverControlRenders &&
-                    variantAction !== "unsnooze" &&
-                    "group-any-hover/sidebar-row:hidden",
-                )}
-              >
-                {providerIcon}
-              </span>
-            )}
             {isRegeneratingTitle ? (
               <span role="status" className="sr-only">
                 <T>Regenerating title</T>
@@ -2158,24 +2171,28 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               <span
                 className={cn(
                   "group/sidebar-action-slot relative ml-auto flex h-6 shrink-0 items-center justify-end",
-                  !outline && !shows("agents") && "min-w-8",
                   props.sweepAction !== null && "hidden",
                   jumpHintLabel && JUMP_HINT_SLOT_CLASS_NAME,
                 )}
               >
                 <span
                   className={cn(
-                    "inline-flex justify-end tabular-nums text-secondary-label transition-opacity",
+                    "inline-flex items-center justify-end gap-2 tabular-nums text-secondary-label",
                     hoverControlRenders && "group-any-hover/sidebar-row:opacity-0",
                     // The labelled button is wider than the time, so it takes its place instead of
                     // covering the title. Hidden, the time must not take its clicks.
                     hoverControlRenders &&
-                      (variantAction !== "unsnooze" || outline) &&
+                      outline &&
                       "group-any-hover/sidebar-row:pointer-events-none group-any-hover/sidebar-row:absolute group-any-hover/sidebar-row:right-0 group-has-[button:focus-visible]/sidebar-action-slot:absolute group-has-[button:focus-visible]/sidebar-action-slot:right-0 group-has-[button:focus-visible]/sidebar-action-slot:opacity-0",
                     // The open menu takes the row's hover, so it holds the label where hover put it.
                     snoozeMenuOpen && "pointer-events-none absolute right-0 opacity-0",
+                    // J3: elsewhere it keeps its place, so nothing slides as the button fades in.
+                    hoverControlRenders &&
+                      !outline &&
+                      "group-any-hover/sidebar-row:pointer-events-none group-has-[button:focus-visible]/sidebar-action-slot:opacity-0",
                   )}
                 >
+                  {multiline || outline ? null : remoteIcon}
                   {pendingSync ? (
                     <span className="text-xs">
                       <PendingSyncLabel />
@@ -2235,7 +2252,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                 ) : (
                   <span
                     className={cn(
-                      "pointer-events-none absolute inset-y-0 right-0 -mr-1.5 flex items-center opacity-0 transition-opacity has-[:focus-visible]:pointer-events-auto has-[:focus-visible]:static has-[:focus-visible]:opacity-100 group-any-hover/sidebar-row:pointer-events-auto group-any-hover/sidebar-row:static group-any-hover/sidebar-row:opacity-100",
+                      "pointer-events-none absolute inset-y-0 right-0 -mr-1.5 flex items-center opacity-0 transition-opacity has-[:focus-visible]:pointer-events-auto has-[:focus-visible]:opacity-100 group-any-hover/sidebar-row:pointer-events-auto group-any-hover/sidebar-row:opacity-100",
+                      outline && "has-[:focus-visible]:static group-any-hover/sidebar-row:static",
                       snoozeMenuOpen && "pointer-events-auto static opacity-100",
                     )}
                   >

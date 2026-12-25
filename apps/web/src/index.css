@@ -723,6 +723,11 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   }
 }
 
+/* J3: a row title fading out where the hover button covers it. */
+@utility title-under-action {
+  mask-image: linear-gradient(to left, transparent 2.25rem, black 3.75rem);
+}
+
 @utility visible-animate-spin {
   animation: var(--animate-spin);
   animation-play-state: var(--visible-animation-state, paused);

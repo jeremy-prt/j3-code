@@ -2507,7 +2507,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const dictationPill = dictationLevelFloats ? (
     <div
       data-chat-composer-dictation-pill="true"
-      className="pointer-events-none absolute inset-x-0 bottom-full z-20 mb-2 flex justify-center"
+      className={cn(
+        "pointer-events-none absolute inset-x-0 z-20 flex justify-center",
+        // À l'accueil, le grand titre occupe déjà la place au-dessus.
+        props.nouvelleConversation && !composerSuggestionsVisible ? "top-full" : "bottom-full mb-2",
+      )}
     >
       <ComposerDictationLevelPill
         ownerKey={questionAttachmentTarget ?? composerDraftTargetKey}

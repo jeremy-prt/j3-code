@@ -252,6 +252,7 @@ import {
   previewAnnotationContextId,
   previewAnnotationContextRecord,
   reviewCommentContextId,
+  onlyHasImages,
   reviewCommentContextReference,
   reviewCommentContextRecord,
   terminalContextReference,
@@ -1409,6 +1410,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const wantsStackedComposer =
     hasMultilinePrompt ||
     composerImages.length > 0 ||
+    // Dès le collage : attendre la fin de la compression ferait bouger la saisie deux fois.
+    preparingComposerImages.length > 0 ||
     composerFiles.length > 0 ||
     (queuedTiles?.length ?? 0) > 0;
   // Reste empilé jusqu'à ce que la saisie soit vide : la largeur gagnée ferait sinon
@@ -3207,7 +3210,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     !isSendBusy &&
     !freshSessionArmed &&
     !voiceInputActive &&
-    composerContextRecords.size === 0 &&
+    onlyHasImages(composerContextRecords) &&
     !isComposerApprovalState &&
     !activePendingProgress &&
     !projectSelectionRequired &&

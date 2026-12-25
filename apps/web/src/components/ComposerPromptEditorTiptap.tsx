@@ -74,6 +74,7 @@ import {
   pastedPathQueryLength,
 } from "~/composer-logic";
 import { useStableCallback } from "~/hooks/useStableCallback";
+import { onlyHasImages } from "~/lib/composerContextRecords";
 import { preserveReadingPosition } from "~/lib/preserveReadingPosition";
 import {
   caretLineDirection,
@@ -2717,7 +2718,7 @@ function ComposerPromptEditorTiptapInner(
               onCopyCapture={(event) => handleCopyCut(event, false)}
               onCutCapture={(event) => handleCopyCut(event, true)}
             />
-            {isEmpty && contextRecords.size === 0 && placeholder ? (
+            {isEmpty && onlyHasImages(contextRecords) && placeholder ? (
               <div
                 dir="auto"
                 className={cn(

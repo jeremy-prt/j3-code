@@ -81,6 +81,13 @@ const ATTACHMENT_TILE_CLASS = "size-full overflow-hidden rounded-[inherit] borde
 const ATTACHMENT_REMOVE_CLASS =
   "absolute right-1 top-1 flex opacity-0 transition-opacity duration-150 pointer-coarse:opacity-100 group-hover/attachment:opacity-100 group-focus-within/attachment:opacity-100";
 
+// Reste après la compression : la retirer en route couperait l'arrivée de la vignette.
+const ATTACHMENT_ARRIVAL_CLASS =
+  "transition-[opacity,scale] duration-150 ease-out motion-reduce:transition-none";
+// Affiché après 500 ms : un envoi rapide ferait sinon clignoter un bandeau sur la vignette.
+const ATTACHMENT_STATUS_CLASS =
+  "pointer-events-none absolute inset-x-0 bottom-0 bg-background/85 px-1 text-center text-3xs text-foreground transition-opacity delay-500 duration-150 starting:opacity-0";
+
 function AttachmentHoverShade() {
   return (
     <span
@@ -283,7 +290,8 @@ export function ComposerAttachmentMediaRow({
                 "group/attachment shrink-0 snap-start bg-background",
                 source?.kind === "snap-shot"
                   ? SNAP_SHOT_ATTACHMENT_FRAME_CLASS
-                  : ATTACHMENT_FRAME_CLASS,
+                  : cn(ATTACHMENT_FRAME_CLASS, ATTACHMENT_ARRIVAL_CLASS),
+                !ready && "starting:scale-95 starting:opacity-0",
                 snapShotAnimationPending && "invisible",
               )}
             >
@@ -310,7 +318,10 @@ export function ComposerAttachmentMediaRow({
                       alt={image.name}
                       className="h-full w-full object-cover"
                       fallback={
-                        ready && isHeicImageFile({ name: ready.name, type: ready.mimeType }) ? (
+                        !ready ? null : isHeicImageFile({
+                            name: ready.name,
+                            type: ready.mimeType,
+                          }) ? (
                           <AttachmentImage
                             name={ready.name}
                             mimeType={ready.mimeType}
@@ -360,7 +371,7 @@ export function ComposerAttachmentMediaRow({
                 />
               )}
               {(!ready || upload?.status === "uploading") && (
-                <span className="pointer-events-none absolute inset-x-0 bottom-0 rounded-b-lg bg-background/85 px-1 text-center text-3xs text-foreground">
+                <span className={ATTACHMENT_STATUS_CLASS}>
                   {upload?.status === "uploading" ? (
                     <ComposerAttachmentUploadProgress id={image.id} upload={upload} />
                   ) : (
@@ -475,7 +486,7 @@ export function ComposerAttachmentMediaRow({
             </button>
             <AttachmentHoverShade />
             {upload?.status === "uploading" && (
-              <span className="pointer-events-none absolute inset-x-0 bottom-0 rounded-b-lg bg-background/85 px-1 text-center text-3xs text-foreground">
+              <span className={ATTACHMENT_STATUS_CLASS}>
                 <ComposerAttachmentUploadProgress id={file.id} upload={upload} />
               </span>
             )}

@@ -75,16 +75,17 @@ function ComposerAttachmentUploadProgress({
   return useAttachmentUploadProgress(id, upload) ?? fallback ?? null;
 }
 
-// La croix dépasse du coin : c'est le contenu qui est rogné, pas la vignette.
-const ATTACHMENT_TILE_CLASS = "size-full overflow-hidden rounded-lg border border-border/80";
+// Rayon presque concentrique : celui de la saisie (23px) moins le retrait de la vignette (12px).
+const ATTACHMENT_FRAME_CLASS = "relative h-16 w-28 overflow-hidden rounded-xl";
+const ATTACHMENT_TILE_CLASS = "size-full overflow-hidden rounded-[inherit] border border-border/80";
 const ATTACHMENT_REMOVE_CLASS =
-  "absolute -right-2 -top-2 flex opacity-0 transition-opacity duration-150 pointer-coarse:opacity-100 group-hover/attachment:opacity-100 group-focus-within/attachment:opacity-100";
+  "absolute right-1 top-1 flex opacity-0 transition-opacity duration-150 pointer-coarse:opacity-100 group-hover/attachment:opacity-100 group-focus-within/attachment:opacity-100";
 
 function AttachmentHoverShade() {
   return (
     <span
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 rounded-lg bg-black/35 opacity-0 transition-opacity duration-150 group-hover/attachment:opacity-100"
+      className="pointer-events-none absolute inset-0 bg-black/35 opacity-0 transition-opacity duration-150 group-hover/attachment:opacity-100"
     />
   );
 }
@@ -245,11 +246,12 @@ export function ComposerAttachmentMediaRow({
   const nonPersistedImageIdSet = new Set(nonPersistedImageIds);
   return (
     <div
+      data-composer-media="true"
       className={cn(
         "mb-3 flex max-w-full gap-2",
         pendingSnapShotIds.length > 0 ||
           expandedImages.some((image) => image.source?.kind === "snap-shot")
-          ? "-mt-2 snap-x snap-proximity overflow-x-auto pt-2 overscroll-x-contain pb-1 scrollbar-thumb-foreground/18 scrollbar-track-transparent [scrollbar-width:thin] [&::-webkit-scrollbar]:h-2.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:border-3 [&::-webkit-scrollbar-thumb]:border-transparent [&::-webkit-scrollbar-thumb]:bg-foreground/18 [&::-webkit-scrollbar-thumb]:bg-clip-content [&::-webkit-scrollbar-thumb:hover]:bg-foreground/28 [&::-webkit-scrollbar-track]:mx-1 [&::-webkit-scrollbar-track]:bg-transparent"
+          ? "snap-x snap-proximity overflow-x-auto overscroll-x-contain pb-1 scrollbar-thumb-foreground/18 scrollbar-track-transparent [scrollbar-width:thin] [&::-webkit-scrollbar]:h-2.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:border-3 [&::-webkit-scrollbar-thumb]:border-transparent [&::-webkit-scrollbar-thumb]:bg-foreground/18 [&::-webkit-scrollbar-thumb]:bg-clip-content [&::-webkit-scrollbar-thumb:hover]:bg-foreground/28 [&::-webkit-scrollbar-track]:mx-1 [&::-webkit-scrollbar-track]:bg-transparent"
           : "flex-wrap",
       )}
     >
@@ -281,7 +283,7 @@ export function ComposerAttachmentMediaRow({
                 "group/attachment shrink-0 snap-start bg-background",
                 source?.kind === "snap-shot"
                   ? SNAP_SHOT_ATTACHMENT_FRAME_CLASS
-                  : "relative h-16 w-16 rounded-lg",
+                  : ATTACHMENT_FRAME_CLASS,
                 snapShotAnimationPending && "invisible",
               )}
             >
@@ -400,7 +402,7 @@ export function ComposerAttachmentMediaRow({
               >
                 <Button
                   variant={source?.kind === "snap-shot" ? "media-close" : "media-remove"}
-                  size="icon-xs"
+                  size={source?.kind === "snap-shot" ? "icon-xs" : "icon-xs-pill"}
                   onClick={() => onRemoveImage(image.id)}
                   aria-label={gt`Remove ${{ name: image.name }}`}
                 >
@@ -444,7 +446,7 @@ export function ComposerAttachmentMediaRow({
         return (
           <div
             key={file.id}
-            className="group/attachment relative h-16 w-16 shrink-0 snap-start rounded-lg bg-black"
+            className={cn("group/attachment shrink-0 snap-start bg-black", ATTACHMENT_FRAME_CLASS)}
           >
             <button
               type="button"
@@ -503,7 +505,7 @@ export function ComposerAttachmentMediaRow({
             <span className={ATTACHMENT_REMOVE_CLASS}>
               <Button
                 variant="media-remove"
-                size="icon-xs"
+                size="icon-xs-pill"
                 onClick={() => onRemoveFile(file.id)}
                 aria-label={gt`Remove ${{ name: file.name }}`}
               >
@@ -785,7 +787,7 @@ export function ComposerQueuedAttachmentRow({
 }) {
   const gt = useGT();
   return (
-    <div className="mb-3 flex flex-wrap gap-2">
+    <div data-composer-media="true" className="mb-3 flex flex-wrap gap-2">
       {attachments.map(({ attachment, url }) => {
         if (isQueuedFileAttachment(attachment)) {
           const duration = voiceMessageDuration(attachment);
@@ -812,7 +814,7 @@ export function ComposerQueuedAttachmentRow({
         return (
           <div
             key={attachment.id}
-            className="relative h-16 w-16 overflow-hidden rounded-lg border border-border/80 bg-background"
+            className={cn(ATTACHMENT_FRAME_CLASS, "border border-border/80 bg-background")}
           >
             {attachment.type === "image" && url ? (
               <img src={url} alt={attachment.name} className="h-full w-full object-cover" />

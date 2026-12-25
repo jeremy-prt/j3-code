@@ -3149,6 +3149,14 @@ div:has(~ [data-chat-composer-overlay] [data-chat-composer-dictation-pill]) .fle
       grid-area: 1 / 1 / auto / -1;
       padding: 0 0.625rem 0.125rem;
     }
+    /* Vignettes à la même distance du bord en haut et à gauche. */
+    & [data-composer-media] {
+      margin-block-start: 0.5rem;
+      margin-inline-start: -0.25rem;
+    }
+    & [data-composer-media] ~ [data-composer-media] {
+      margin-block-start: 0;
+    }
     & [data-chat-composer-footer] > .me-2 {
       grid-area: 2 / 1;
       /* The glyph's left edge, not its button's, lines up with the text. */

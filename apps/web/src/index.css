@@ -3157,6 +3157,10 @@ div:has(~ [data-chat-composer-overlay] [data-chat-composer-dictation-pill]) .fle
     & [data-composer-submit-actions] {
       grid-area: 2 / 3;
     }
+    & [data-niveau-dictee] {
+      grid-area: 2 / 2;
+      height: 2.25rem;
+    }
     & [data-chat-composer-footer-controls] {
       grid-area: 3 / 1 / auto / -1;
     }

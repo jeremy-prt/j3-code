@@ -4428,8 +4428,9 @@ export default function ChatView(props: ChatViewProps) {
                   {isDraftHeroState ? (
                     <div className="absolute inset-x-0 bottom-full">
                       <div
+                        // The dictation level pill floats in the same spot, so the headline steps up for it.
                         data-accueil-titre="true"
-                        className="accueil-titre pb-4 group-has-data-[composer-shoulder-tab]/composer-stack:pb-0"
+                        className="accueil-titre pb-4 group-has-data-[composer-shoulder-tab]/composer-stack:pb-0 group-has-data-[chat-composer-dictation-pill]/composer-stack:pb-14"
                         style={
                           forceExpandedMobileComposer
                             ? { viewTransitionName: MOBILE_DRAFT_HEADLINE_VIEW_TRANSITION_NAME }
@@ -4743,7 +4744,7 @@ export default function ChatView(props: ChatViewProps) {
                       {isDraftHeroState && composerBannerItems.length > 0 ? (
                         // Out of flow, like the headline, so a notice never moves the centered composer.
                         // Short windows keep the notice in flow so it can use the space above.
-                        <div className="absolute inset-x-0 top-full flex flex-col gap-1 pt-4 group-has-data-[chat-composer-dictation-pill]/composer-stack:pt-12 [@media(max-height:34rem)]:static">
+                        <div className="absolute inset-x-0 top-full flex flex-col gap-1 pt-4 [@media(max-height:34rem)]:static">
                           <ComposerBannerStack items={composerBannerItems} detached />
                         </div>
                       ) : null}

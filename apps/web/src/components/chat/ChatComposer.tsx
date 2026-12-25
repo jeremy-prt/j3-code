@@ -206,6 +206,7 @@ import {
   type VoiceInputPersistentDraft,
 } from "../../speech/useEnvironmentSpeechInput";
 import {
+  ComposerDictationLevel,
   ComposerDictationLevelPill,
   ComposerSpeechControls,
   ComposerSpeechNotice,
@@ -2504,21 +2505,20 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         : null,
     );
   }, [dictationLevelFloats]);
-  const dictationPill = dictationLevelFloats ? (
-    <div
-      data-chat-composer-dictation-pill="true"
-      className={cn(
-        "pointer-events-none absolute inset-x-0 z-20 flex justify-center",
-        // À l'accueil, le grand titre occupe déjà la place au-dessus.
-        props.nouvelleConversation && !composerSuggestionsVisible ? "top-full" : "bottom-full mb-2",
-      )}
-    >
-      <ComposerDictationLevelPill
-        ownerKey={questionAttachmentTarget ?? composerDraftTargetKey}
-        live={speechInput.state.phase === "recording"}
-      />
-    </div>
-  ) : null;
+  // À l'accueil, le grand titre occupe la place au-dessus : les barres vont entre « + » et micro.
+  const niveauDansSaisie = props.nouvelleConversation && !isMobileViewport;
+  const dictationPill =
+    dictationLevelFloats && !niveauDansSaisie ? (
+      <div
+        data-chat-composer-dictation-pill="true"
+        className="pointer-events-none absolute inset-x-0 bottom-full z-20 mb-2 flex justify-center"
+      >
+        <ComposerDictationLevelPill
+          ownerKey={questionAttachmentTarget ?? composerDraftTargetKey}
+          live={speechInput.state.phase === "recording"}
+        />
+      </div>
+    ) : null;
   const speechDownload = speechInput.state.phase === "idle" ? (speechInput.download ?? null) : null;
   // Another draft's recording dims this mic in place, so the footer keeps its width.
   const showMic = speechInput.available || speechDownload || speechInput.busyElsewhere;
@@ -5334,6 +5334,18 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                 )}
               >
                 {composerAttachButton ? <div className="me-2">{composerAttachButton}</div> : null}
+                {dictationLevelFloats && niveauDansSaisie ? (
+                  <div
+                    data-niveau-dictee="true"
+                    className="flex min-w-0 items-center justify-center"
+                  >
+                    <ComposerDictationLevel
+                      size="pill"
+                      ownerKey={questionAttachmentTarget ?? composerDraftTargetKey}
+                      live={speechInput.state.phase === "recording"}
+                    />
+                  </div>
+                ) : null}
                 {keys.length > 0 ? (
                   <Button
                     type="button"

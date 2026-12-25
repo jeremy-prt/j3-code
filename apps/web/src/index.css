@@ -3156,19 +3156,6 @@ code {
   }
 }
 
-/* J3 : au premier retour à la ligne, le texte passe au-dessus du « + » en glissant. */
-@media (prefers-reduced-motion: no-preference) {
-  [data-simple-composer="stacked"] [data-chat-composer-body] {
-    animation: saisie-empilee 140ms cubic-bezier(0.23, 1, 0.32, 1);
-  }
-}
-
-@keyframes saisie-empilee {
-  from {
-    transform: translateX(1.9375rem);
-  }
-}
-
 /* Model, effort and permissions in the row under the card, like Claude. */
 [data-chat-composer-strip-controls] {
   color: var(--muted-foreground);

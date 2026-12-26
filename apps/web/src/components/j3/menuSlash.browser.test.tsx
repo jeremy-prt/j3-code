@@ -1,7 +1,7 @@
 import "~/index.css";
 
-import { ProviderDriverKind } from "@t3tools/contracts";
-import { useState } from "react";
+import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
+import { useRef, useState } from "react";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
@@ -36,6 +36,7 @@ const ITEMS: ComposerCommandItem[] = [
 function Menu({ query, onSelect }: { query: string; onSelect: () => void }) {
   const [ancre, setAncre] = useState<HTMLElement | null>(null);
   const [actif, setActif] = useState<string | null>(null);
+  const formulaire = useRef<HTMLFormElement>(null);
   const trouves = ITEMS.filter((item) => item.label.includes(query));
   const groupes = rangerMenuSlash(trouves, USAGE_DE_DEPART, null, Date.UTC(2026, 11, 25), query);
   return (
@@ -47,6 +48,7 @@ function Menu({ query, onSelect }: { query: string; onSelect: () => void }) {
       <ComposerCommandMenuLayer anchor={ancre} floating>
         <ComposerCommandMenu
           listId="menu"
+          composerFormRef={formulaire}
           items={groupes.flatMap((groupe) => groupe.items)}
           slashGroups={groupes}
           query={query}
@@ -56,6 +58,7 @@ function Menu({ query, onSelect }: { query: string; onSelect: () => void }) {
           activeItemId={actif}
           onHighlightedItemChange={setActif}
           onSelect={onSelect}
+          onDismiss={() => {}}
         />
       </ComposerCommandMenuLayer>
     </div>

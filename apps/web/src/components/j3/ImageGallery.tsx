@@ -29,7 +29,9 @@ export function ImageHeader(props: {
         aria-hidden="true"
         className="flex min-w-0 items-baseline gap-2 whitespace-nowrap text-white/50 text-xs tabular-nums"
       >
-        <span className="truncate font-medium text-sm text-white/90">{props.name}</span>
+        <span dir="auto" className="truncate font-medium text-sm text-white/90">
+          {props.name}
+        </span>
         {props.count > 1 ? `${props.index + 1} sur ${props.count}` : null}
       </p>
       <div className="flex shrink-0 items-center gap-1">{props.children}</div>

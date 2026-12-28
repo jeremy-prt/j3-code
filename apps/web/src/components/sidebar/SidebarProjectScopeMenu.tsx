@@ -311,41 +311,12 @@ export function SidebarProjectScopeMenu({
           />
         }
       >
-        {scopedProjectGroups.length > 1 ? (
-          <span className="flex shrink-0">
-            {scopedProjectGroups.slice(0, 2).map((project, index) => (
-              <span
-                key={project.projectKey}
-                className={
-                  index === 0 ? "flex" : "-ml-1 flex rounded-[25%] bg-sidebar ring-2 ring-sidebar"
-                }
-              >
-                <ProjectFavicon
-                  project={project}
-                  fallbackProjects={groupIconFallbacks(project.memberProjects, project)}
-                  className="size-3.5"
-                />
-              </span>
-            ))}
-          </span>
-        ) : scopedProjectGroups[0] ? (
-          <span className="flex shrink-0">
-            <ProjectFavicon
-              project={scopedProjectGroups[0]}
-              fallbackProjects={groupIconFallbacks(
-                scopedProjectGroups[0].memberProjects,
-                scopedProjectGroups[0],
-              )}
-              className="size-4"
-            />
-          </span>
-        ) : (
-          <ListFilterIcon className="size-4" />
-        )}
-        {filtered ? (
+        {/* J3: the filter icon never changes, a dot says a filter is on. */}
+        <ListFilterIcon className="size-4" />
+        {filtered || scopedProjectGroups.length > 0 ? (
           <span
             aria-hidden
-            className="absolute top-1 right-1 size-1.5 rounded-full bg-warning ring-2 ring-sidebar"
+            className="absolute top-1 right-1 size-1.5 rounded-full bg-white light:bg-foreground"
           />
         ) : null}
       </ComboboxTrigger>

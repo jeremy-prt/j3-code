@@ -242,6 +242,11 @@ export function creerRevelation(defilant: HTMLElement) {
     /** Ce qui précède la réponse a changé de taille depuis la dernière image. */
     repoussee: () => reponse !== null && Math.abs(hautDansLeFil(reponse.corps) - reponse.haut) >= 1,
     suivre,
+    oublier: () => {
+      toutMontrer();
+      ecritures.clear();
+      reponse = null;
+    },
     vientDeMoi: ({ type, target }: MutationRecord) =>
       type === "attributes" && target instanceof HTMLElement && target.matches(".chat-markdown"),
     arreter: () => {

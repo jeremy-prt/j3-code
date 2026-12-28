@@ -14,7 +14,7 @@ function monter(etat: EtatFil) {
     <div data-timeline-row-id="q" data-message-role="user"><p style="height:150px">Question</p></div></div>`;
   document.body.append(hote);
   const defilant = hote.querySelector<HTMLElement>(".fil")!;
-  const arreter = animerFil(defilant, () => etat);
+  const { arreter } = animerFil(defilant, () => etat);
   return {
     defilant,
     repondre(texte: string, enCours = true) {

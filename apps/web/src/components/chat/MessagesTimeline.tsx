@@ -901,6 +901,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
     lignes: rows,
     enCours: isWorking,
     suspendu: findActive || restoringThreadPosition,
+    synchronise: !syncing,
     premierEnvoiLe: seulEnvoi?.kind === "message" ? seulEnvoi.message.createdAt : null,
   });
   const navigateTimeline = () => viewportRef.current?.navigate({ releasesFollow: true });

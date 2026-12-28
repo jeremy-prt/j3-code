@@ -27,6 +27,8 @@ interface Position {
 
 export interface EtatFil {
   readonly anime: boolean;
+  /** La conversation vient de s'ouvrir : ses lignes se mettent en place. */
+  readonly calme?: boolean;
   readonly ids: ReadonlySet<string>;
   readonly arrivees: ReadonlyMap<string, number>;
 }
@@ -94,12 +96,13 @@ function entrer(element: HTMLElement, delay: number) {
  * Rend fluide ce que la liste déplace d'un coup : elle positionne ses lignes en absolu, donc on
  * corrige avant l'affichage, dans la microtâche qui suit chaque rendu.
  */
-export function animerFil(defilant: HTMLElement, lireEtat: () => EtatFil): () => void {
+export function animerFil(defilant: HTMLElement, lireEtat: () => EtatFil) {
   let positions = new Map<string, Position>();
   let defilement = defilant.scrollTop;
   let hauteurContenu = defilant.scrollHeight;
   let dernierRepli = Number.NEGATIVE_INFINITY;
   let releveDiffere: ReturnType<typeof setTimeout> | undefined;
+  let perimees = false;
 
   const relever = () => {
     const suivantes = new Map<string, Position>();
@@ -172,6 +175,7 @@ export function animerFil(defilant: HTMLElement, lireEtat: () => EtatFil): () =>
 
   const reprendre = () => {
     clearTimeout(releveDiffere);
+    perimees = false;
     positions = relever();
     defilement = defilant.scrollTop;
     hauteurContenu = defilant.scrollHeight;
@@ -188,6 +192,11 @@ export function animerFil(defilant: HTMLElement, lireEtat: () => EtatFil): () =>
       // Hors d'un tour, mesurer à chaque rendu ralentirait le défilement pour rien.
       clearTimeout(releveDiffere);
       releveDiffere = setTimeout(reprendre, 150);
+      perimees ||= etat.calme === true;
+      return;
+    }
+    if (perimees) {
+      reprendre();
       return;
     }
     clearTimeout(releveDiffere);
@@ -350,7 +359,22 @@ export function animerFil(defilant: HTMLElement, lireEtat: () => EtatFil): () =>
   });
   defilant.addEventListener("scroll", surDefilement, { passive: true });
   suivre([]);
-  return () => {
+  /** La liste sert à toutes les conversations : rien de la précédente ne doit s'animer. */
+  const oublier = () => {
+    for (const { mobile } of positions.values()) {
+      glisser(mobile, 0);
+      apparaitre(mobile, 0, 1);
+    }
+    for (const fantome of defilant.parentElement?.querySelectorAll("[data-fil-fantome]") ?? []) {
+      fantome.remove();
+    }
+    suivi.stopper();
+    revelation.oublier();
+    positions = new Map();
+    dernierRepli = Number.NEGATIVE_INFINITY;
+    perimees = true;
+  };
+  const arreter = () => {
     clearTimeout(releveDiffere);
     suivi.arreter();
     revelation.arreter();
@@ -358,4 +382,5 @@ export function animerFil(defilant: HTMLElement, lireEtat: () => EtatFil): () =>
     defilant.removeEventListener("scroll", surDefilement);
     for (const geste of gestes) window.removeEventListener(geste, surGeste, { capture: true });
   };
+  return { arreter, oublier };
 }

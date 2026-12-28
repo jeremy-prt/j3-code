@@ -760,6 +760,10 @@ function RowIconButton(props: {
   );
 }
 
+function branchIndent(depth: number) {
+  return Math.min(depth * 18, 108);
+}
+
 /** J3: an open ring that turns. */
 function LoaderRing({ className, ...props }: ComponentProps<"svg">) {
   return (
@@ -2040,7 +2044,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           ? {
               style: {
                 ...sortableRootProps.style,
-                marginInlineStart: Math.min(props.branch.depth * 18, 108),
+                // J3: padding, not margin, so the theme's project frame keeps its full width.
+                paddingInlineStart: branchIndent(props.branch.depth),
               },
             }
           : {})}
@@ -2064,28 +2069,20 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         {props.branch ? (
           <>
             {props.branch.depth > 0 && (
-              <span
-                aria-hidden
-                className="pointer-events-none absolute top-0 bottom-1/2 w-2 rounded-bl-md border-b border-l border-current opacity-25"
-                style={{ left: -10 }}
-              />
-            )}
-            {props.branch.hasChildren && (
-              <button
-                type="button"
-                aria-label={thread.title}
-                aria-expanded={!props.branch.collapsed}
-                className="absolute start-0 top-1/2 z-10 flex size-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded hover:bg-sidebar-row-hover"
-                onPointerDown={(event) => event.stopPropagation()}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  props.toggleBranch?.(threadKey);
-                }}
-              >
-                <ChevronRightIcon
-                  className={cn("size-3.5", !props.branch.collapsed && "rotate-90")}
+              // One opacity group: overlapping translucent lines would add up.
+              <span aria-hidden className="pointer-events-none absolute inset-0 opacity-25">
+                <span
+                  className="absolute -top-px bottom-1/2 w-2 rounded-es-md border-s border-b border-current"
+                  style={{ insetInlineStart: branchIndent(props.branch.depth) - 9 }}
                 />
-              </button>
+                {props.branch.rails.map((depth) => (
+                  <span
+                    key={depth}
+                    className="absolute -top-px bottom-0 border-s border-current"
+                    style={{ insetInlineStart: branchIndent(depth) - 9 }}
+                  />
+                ))}
+              </span>
             )}
           </>
         ) : outline && props.dragInGroup !== false ? (
@@ -2116,6 +2113,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               tabIndex={0}
               data-sidebar-row={threadKey}
               data-sidebar-parent={props.navigationParent}
+              data-in-folder={(inFolder && !outline) || undefined}
+              data-has-subchats={props.branch?.hasChildren || undefined}
               aria-label={accessibility.label}
               aria-current={accessibility.current}
               data-testid={
@@ -2133,7 +2132,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                   ? "flex flex-col justify-center px-2.5 py-1.5"
                   : "flex h-9 items-center gap-2.5 px-2.5",
                 // Lines titles up with the folder name, past its chevron and icon.
-                outline ? "ps-3" : inFolder && "ps-9",
+                outline ? (props.branch?.hasChildren ? "ps-7" : "ps-3") : inFolder && "ps-9",
               )}
               onClick={handleClick}
               onPointerEnter={intentPrefetch.onPointerEnter}
@@ -2145,6 +2144,25 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             />
           }
         >
+          {props.branch?.hasChildren ? (
+            // Inside the row, so pointing at it keeps the row's hover.
+            <button
+              type="button"
+              // oxlint-disable-next-line t3code/no-untranslated-copy -- J3 n'existe qu'en français
+              aria-label={`Sous-chats de ${thread.title}`}
+              aria-expanded={!props.branch.collapsed}
+              className="absolute start-0 top-1/2 flex size-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
+              onPointerDown={(event) => event.stopPropagation()}
+              onClick={(event) => {
+                event.stopPropagation();
+                props.toggleBranch?.(threadKey);
+              }}
+            >
+              <ChevronRightIcon
+                className={cn("size-3.5", !props.branch.collapsed && "rotate-90")}
+              />
+            </button>
+          ) : null}
           {/* `contents` keeps one-line rows a single flex row. */}
           <div className={multiline ? "flex h-6 min-w-0 items-center gap-2.5" : "contents"}>
             {inFolder || !shows("projectIcon") ? null : (

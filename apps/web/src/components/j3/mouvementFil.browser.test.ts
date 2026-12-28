@@ -23,7 +23,7 @@ function monter(etat: () => EtatFil) {
   const premiere = ligne("a", 0);
   const seconde = ligne("b", 30);
   defilant.append(premiere, seconde);
-  const arreter = animerFil(defilant, etat);
+  const { arreter } = animerFil(defilant, etat);
   return {
     hote,
     defilant,

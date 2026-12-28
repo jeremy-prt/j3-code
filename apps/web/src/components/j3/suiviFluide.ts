@@ -116,6 +116,7 @@ export function suivreEnDouceur(
   for (const geste of gestes) defilant.addEventListener(geste, stopper, { passive: true });
   return {
     actif: () => image !== 0,
+    stopper,
     arreter: () => {
       stopper();
       // Les méthodes d'origine sont sur le prototype.

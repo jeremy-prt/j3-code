@@ -499,7 +499,7 @@ import {
 import { useDraftHeroLayoutTransition } from "./chat/useDraftHeroLayoutTransition";
 import { DUREE_ACCUEIL_MS } from "./j3/departAccueil";
 import { FlecheBas } from "./j3/FlecheBas";
-import { useBandeauWorktree } from "./j3/useBandeauWorktree";
+import { useSuiviWorktree } from "./j3/suiviWorktree";
 import { useLocalDispatchState } from "./chat/useLocalDispatchState";
 import { draftFanoutSelectionsAtom, draftSendState } from "./chat/chatViewSend";
 import {
@@ -3224,7 +3224,7 @@ export default function ChatView(props: ChatViewProps) {
     messages,
   );
   const threadHandoffBannerItem = useThreadHandoffBannerItem(activeThreadShell);
-  const bandeauWorktree = useBandeauWorktree({
+  useSuiviWorktree({
     threadRef: routeThreadRef,
     detailRef:
       isServerThread && canOperateThread && isGitRepo && activeWorktreePath === null
@@ -3234,7 +3234,7 @@ export default function ChatView(props: ChatViewProps) {
     runtime: activeRuntime,
   });
   const composerBannerItems = (() => {
-    const handoffItems = [threadHandoffBannerItem, bandeauWorktree].filter((item) => item !== null);
+    const handoffItems = threadHandoffBannerItem === null ? [] : [threadHandoffBannerItem];
     const fallbackSelection = draftFallback?.selection;
     const defaultSelection =
       draftDefaultModelSelection ??

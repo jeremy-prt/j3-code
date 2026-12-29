@@ -17,8 +17,13 @@ const REFS = [
   ref("main", null),
   ref("fonctionnalite/sms", `${RACINE}/.claude/worktrees/sms`),
 ];
-const trouver = (ajouts: string, refs = REFS) =>
-  trouverWorktreeAgent({ ajouts, refs, projectCwd: RACINE });
+const trouver = (ajouts: string, refs = REFS, ecartes: ReadonlyArray<string> = []) =>
+  trouverWorktreeAgent({
+    ajouts,
+    refs,
+    projectCwd: RACINE,
+    ecarte: (chemin) => ecartes.includes(chemin),
+  });
 const structure = (...commandes: Array<[input: string, status: string]>) =>
   ({
     turnItems: commandes.map(([input, status]) => ({ type: "command_execution", input, status })),
@@ -64,6 +69,15 @@ describe("trouverWorktreeAgent", () => {
     expect(trouver("-b supprime .claude/worktrees/supprime")).toBeNull();
     expect(trouver("../x en-cours")).toBeNull();
     expect(trouver("")).toBeNull();
+  });
+
+  it("ignore un worktree écarté et suit le suivant", () => {
+    const refs = [...REFS, ref("autre", "/code/autre")];
+    expect(trouver("-b fonctionnalite/sms a", REFS, [sms.chemin])).toBeNull();
+    expect(trouver("-b fonctionnalite/sms a\n-b autre ../autre", refs, [sms.chemin])).toEqual({
+      branche: "autre",
+      chemin: "/code/autre",
+    });
   });
 
   it("ne choisit pas entre plusieurs worktrees encore présents", () => {

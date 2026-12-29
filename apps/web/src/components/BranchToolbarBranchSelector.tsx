@@ -76,6 +76,7 @@ import {
   shouldIncludeBranchPickerItem,
   toBranchActionErrorMessage,
 } from "./BranchToolbar.logic";
+import { arreterSuiviWorktree, useWorktreeAffiche } from "./j3/suiviWorktree";
 import {
   ThreadLinkedIssueBadgeControl,
   ThreadPullRequestBadgeControl,
@@ -187,10 +188,11 @@ export function BranchToolbarBranchSelector({
     activeThreadBranchOverride !== undefined
       ? activeThreadBranchOverride
       : (serverThread?.branch ?? draftThread?.branch ?? null);
+  const worktreeAffiche = useWorktreeAffiche(threadRef);
   const activeWorktreePath = forceNewWorktree
     ? null
     : serverThread
-      ? serverThread.worktreePath
+      ? (serverThread.worktreePath ?? worktreeAffiche)
       : (draftThread?.worktreePath ?? null);
   const activeProjectCwd = activeProject?.workspaceRoot ?? null;
   const branchCwd = activeWorktreePath ?? activeProjectCwd;
@@ -549,6 +551,7 @@ export function BranchToolbarBranchSelector({
   const selectBranch = async (listedRef: VcsRef) => {
     if (!canUpdateThreadBranch || !branchCwd || !activeProjectCwd || isBranchActionPending) return;
     const isCurrentPick = beginBranchPick();
+    if (hasServerThread) arreterSuiviWorktree(threadRef);
     const projectCheckoutRoot = activeProjectCheckoutRoot;
     const projectRefName = projectStatusQuery.data?.refName ?? null;
 

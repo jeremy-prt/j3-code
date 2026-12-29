@@ -51,6 +51,7 @@ export function trouverWorktreeAgent(input: {
   readonly ajouts: string;
   readonly refs: ReadonlyArray<VcsRef>;
   readonly projectCwd: string;
+  readonly ecarte: (chemin: string) => boolean;
 }): { readonly branche: string; readonly chemin: string } | null {
   if (input.ajouts === "") return null;
   const ajouts = input.ajouts.split("\n").map(lireAjout);
@@ -61,7 +62,7 @@ export function trouverWorktreeAgent(input: {
       activeWorktreePath: null,
       refName: ref,
     }).nextWorktreePath;
-    if (chemin === null) return [];
+    if (chemin === null || input.ecarte(chemin)) return [];
     const cree = ajouts.some(
       (ajout) =>
         ajout.branche === ref.name ||

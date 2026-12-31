@@ -13,7 +13,7 @@ The `j3` branch is T3 Code at the version written in `BASE`, plus the J3 Code in
 - Add every interface change you want to keep to [A-GARDER.md](A-GARDER.md) (in French). `node j3/verifier.mjs` checks the list.
 - Write interface text in English in the code, with `gt` or `msg`, then run `gt generate` in `apps/web`, format the catalogs with `pnpm exec vp fmt` and translate the new keys in `fr.json`. See [14_i18n.md](../docs/internals/14_i18n.md).
 - Check the files you changed with `pnpm exec effect-tsgo vp check <files>`: `vp run check` fails here because the whole repository is not installed.
-- Browser tests: Playwright does not find the Chromium version it expects. Set `playwright({ launchOptions: { executablePath: "<chrome-headless-shell from ~/Library/Caches/ms-playwright>" } })` in `apps/web/vite.config.ts` while you test, and do not commit it.
+- Browser tests: Playwright does not find the Chromium version it expects. In `apps/web`, set `PLAYWRIGHT_BROWSERS_PATH=<temporary folder>`, run `pnpm exec playwright install --only-shell chromium`, then run the tests with the same variable.
 - Two themes: `j3` (default) and `j3-verre` (J3 Glass: frosted glass, the desktop shows blurred behind the window). Switch between them in Settings > Appearance.
 - Better terminal (suggestions, Tab menu, colors): load `j3/terminal.zsh` at the end of your `.zshrc`. It does nothing outside the J3 terminal.
 - `j3/theme.sh --reprendre` copies a theme you edited in the app's settings back here.

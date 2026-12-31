@@ -1142,6 +1142,19 @@ function overflowingParts(card: HTMLElement) {
   });
 }
 
+// J3: the inbox draws one-line rows; these tests cover the upstream cards.
+async function cartesDetaillees() {
+  const { SortableThreadRow: Ligne } = await vi.importActual<
+    typeof import("./sidebar/SidebarThreadRow")
+  >("./sidebar/SidebarThreadRow");
+  const stack = new DisposableStack();
+  vi.mocked(SortableThreadRow).mockImplementation((props) => (
+    <Ligne {...props} variant={props.variant === "inbox" ? "card" : props.variant} />
+  ));
+  stack.defer(() => vi.mocked(SortableThreadRow).mockRestore());
+  return stack;
+}
+
 describe("sidebar thread card layout", () => {
   const states = ["plain", "long", "linked", "working", "pinned"] as const;
   const RUNNING_TERMINALS = ["term-1"];
@@ -1327,6 +1340,7 @@ describe("sidebar thread card layout", () => {
       environments: 2,
     },
   ])("$name: every card fits the height it reserves", async (row) => {
+    using _cartes = await cartesDetaillees();
     const { layout, heights } = row;
     const environments = "environments" in row ? row.environments : 1;
     const scale = ("fontSize" in row ? row.fontSize : 16) / 16;
@@ -1530,6 +1544,7 @@ describe("sidebar thread card layout", () => {
   });
 
   it("shows the running subagents badge on a Working thread with no pending background tasks", async () => {
+    using _cartes = await cartesDetaillees();
     await using _viewport = await useDesktopViewport();
     using stack = new DisposableStack();
     const previousSettings = getClientSettings();

@@ -219,6 +219,47 @@ export function RelativeTimeLabel(props: { timestamp: string | null }) {
     : formatCompactRelativeTime(props.timestamp, m, Date.parse(`${nowMinute}:00.000Z`));
 }
 
+/** J3: fixed columns. The ones left of the first icon are dropped, which gives the title their room. */
+function CellulesFixes({
+  cellules,
+  nuage,
+}: {
+  cellules: ReadonlyArray<ReactNode>;
+  /** What the last column holds, when another machine is connected. */
+  nuage: "icone" | "nom" | null;
+}) {
+  const debut = cellules.findIndex((cellule) => cellule !== null);
+  if (debut === -1) return null;
+  return (
+    <span className="-ms-2.5 -me-1.5 flex shrink-0 items-center">
+      {cellules.slice(debut).map((cellule, index) => (
+        <span
+          // oxlint-disable-next-line react/no-array-index-key -- a column is its position
+          key={debut + index}
+          className={cn(
+            "flex h-6 items-center justify-center *:h-full *:w-full",
+            nuage === null || debut + index < cellules.length - 1
+              ? "w-5 *:justify-center"
+              : nuage === "nom"
+                ? "w-12"
+                : "w-4 *:justify-end",
+          )}
+        >
+          {cellule}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** J3: the row's time column has a fixed width, too narrow for « maintenant ». */
+function TempsColonne({ timestamp }: { timestamp: string | null }) {
+  const nowMinute = useNowMinute();
+  const recent =
+    timestamp !== null && Date.parse(`${nowMinute}:00.000Z`) - Date.parse(timestamp) < 60_000;
+  return recent ? "< 1 min" : <RelativeTimeLabel timestamp={timestamp} />;
+}
+
 export function SnoozeWakeLabel(props: { snoozedUntil: string }) {
   const nowMinute = useNowMinute();
   const m = useMessages();
@@ -295,7 +336,7 @@ export function SidebarProviderStack(props: {
       acpRegistryIconUrl={currentEntry.acpRegistryIconUrl}
       showBadge={showInstanceBadge}
       size="compact"
-      iconClassName="opacity-60"
+      iconClassName="opacity-80"
     />
   );
   if (stack.length === 1) {
@@ -955,7 +996,12 @@ type SidebarThreadRowProps = {
   // "folder" is a one-line row inside a boring sidebar project folder;
   // "folder-multiline" adds the card's top and bottom line items under it.
   // "outline" is a row under a thread group.
-  variant: "card" | "slim" | "folder" | "folder-multiline" | "outline";
+  // J3: "inbox" is a one-line row with its project icon and its status as an icon.
+  variant: "card" | "slim" | "folder" | "folder-multiline" | "outline" | "inbox";
+  couleurMachine?: string | undefined;
+  nomMachineVisible?: boolean | undefined;
+  /** Another machine is connected, so rows keep a column for its cloud. */
+  colonneNuage?: boolean | undefined;
   /** Outline rows: the last row ends the group's connector line. */
   branch?: import("./subchatTree").Branch | undefined;
   toggleBranch?: (key: string) => void;
@@ -1224,6 +1270,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     isActive: props.isActive,
     isSelected,
   });
+  const badgesEnIcone = variant === "inbox" || variant === "folder" || variant === "slim";
   const isWokeStatus = topStatus?.icon === "woke";
 
   const branchMismatch = resolveLocalCheckoutBranchMismatch({
@@ -1418,6 +1465,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             ? "text-sidebar-muted-foreground/75 hover:bg-sidebar-row-hover hover:text-sidebar-foreground"
             : "bg-transparent text-sidebar-foreground hover:bg-sidebar-row-hover",
     shouldRecede &&
+      // J3: dimming a whole one-line row also dulls its machine color, so it reads as disabled.
+      !badgesEnIcone &&
       (status === "preparing" || status === "working") &&
       "opacity-70 transition-opacity hover:opacity-100 focus-within:opacity-100 motion-reduce:transition-none",
     isFileDragOver && "ring-1 ring-inset ring-primary/70",
@@ -1505,6 +1554,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       className={cn(
         "min-w-0 text-start text-sm transition-opacity motion-reduce:transition-none",
         sidebarRowItemFlexClassName({ id: "title", form: null, key: "title" }, titleStretches),
+        badgesEnIcone && "min-w-20",
         shouldRecede ? "font-normal" : "font-medium",
         isRegeneratingTitle
           ? "relative truncate text-muted-foreground"
@@ -1564,6 +1614,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         onOpenList={openLinkedItems}
         onOpenPullRequest={handlePrClick}
         side="right"
+        iconOnly={badgesEnIcone}
       />
     ) : null;
   // The line folds on rows with no issues, so the badge must stay null outside the component.
@@ -1574,7 +1625,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           <InlineButton
             // Starts from the old capped width (icon and 4rem of key) and grows only into room the
             // line's text (grow-[100]) leaves over, so a long key never squeezes a label.
-            className="min-w-0 max-w-max shrink basis-[4.875rem] grow"
+            className={badgesEnIcone ? undefined : "min-w-0 max-w-max shrink basis-[4.875rem] grow"}
           />
         }
         environmentId={thread.environmentId}
@@ -1583,6 +1634,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         liveStatus={leaseLiveStatus}
         onOpenList={openLinkedItems}
         side="right"
+        iconOnly={badgesEnIcone}
         onActivate={() => {
           if (!props.isRouteThread) onThreadActivate(threadRef);
         }}
@@ -1733,12 +1785,23 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   const remoteIcon = remoteLabel ? (
     <SharedTooltipTrigger
       render={
-        <span role="img" aria-label={remoteLabel} className="inline-flex shrink-0 items-center" />
+        <span
+          role="img"
+          aria-label={remoteLabel}
+          className="inline-flex min-w-0 items-center gap-1 text-foreground/80 text-xs"
+          style={{ color: props.couleurMachine }}
+        />
       }
       side="top"
       label={remoteLabel}
     >
-      <CloudFilledIcon aria-hidden className="size-3.5 shrink-0 text-foreground/80" />
+      <CloudFilledIcon aria-hidden className="size-3 shrink-0" />
+      {props.nomMachineVisible ? (
+        // J3: the first word is enough to tell machines apart; the tooltip has the full name.
+        <span className="min-w-0 truncate" dir={textDirection(remoteLabel)}>
+          {remoteLabel.split(" ")[0]}
+        </span>
+      ) : null}
     </SharedTooltipTrigger>
   ) : null;
   const providerIcon = (
@@ -2132,7 +2195,13 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                   ? "flex flex-col justify-center px-2.5 py-1.5"
                   : "flex h-9 items-center gap-2.5 px-2.5",
                 // Lines titles up with the folder name, past its chevron and icon.
-                outline ? (props.branch?.hasChildren ? "ps-7" : "ps-3") : inFolder && "ps-9",
+                outline
+                  ? props.branch?.hasChildren
+                    ? "ps-7"
+                    : "ps-3"
+                  : inFolder
+                    ? "ps-9"
+                    : props.branch?.hasChildren && "ps-6",
               )}
               onClick={handleClick}
               onPointerEnter={intentPrefetch.onPointerEnter}
@@ -2164,11 +2233,12 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           ) : null}
           {/* `contents` keeps one-line rows a single flex row. */}
           <div className={multiline ? "flex h-6 min-w-0 items-center gap-2.5" : "contents"}>
-            {inFolder || !shows("projectIcon") ? null : (
+            {inFolder || !shows("projectIcon") || (props.branch?.depth ?? 0) > 0 ? null : (
               <span
                 className={cn(
                   "flex shrink-0 items-center transition-opacity",
-                  (!props.isActive || variantAction === "unsettle") &&
+                  variant !== "inbox" &&
+                    (!props.isActive || variantAction === "unsettle") &&
                     DIMMED_PROJECT_ICON_CLASS_NAME,
                 )}
               >
@@ -2192,10 +2262,22 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             ) : multiline ? (
               titleLineItems
             ) : null}
-            {pinIndicator}
+            {/* J3: the Pinned heading already says it; unpinning stays in the right-click menu. */}
+            {variant === "inbox" ? null : pinIndicator}
             {hostPressureIcon}
             {multiline || !shows("terminals") ? null : terminalStatusIcon}
-            {multiline || !shows("issues") ? null : issueBadge}
+            {multiline ? null : (
+              <CellulesFixes
+                nuage={props.colonneNuage ? (props.nomMachineVisible ? "nom" : "icone") : null}
+                cellules={[
+                  dictationIcon,
+                  shows("issues") ? issueBadge : null,
+                  shows("pullRequest") ? prBadge : null,
+                  // Without another machine, no row can fill this column.
+                  ...(props.colonneNuage ? [remoteIcon] : []),
+                ]}
+              />
+            )}
             {isRegeneratingTitle ? (
               <span role="status" className="sr-only">
                 <T>Regenerating title</T>
@@ -2231,8 +2313,6 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                       "group-any-hover/sidebar-row:pointer-events-none group-has-[button:focus-visible]/sidebar-action-slot:opacity-0",
                   )}
                 >
-                  {multiline || outline ? null : dictationIcon}
-                  {multiline || outline ? null : remoteIcon}
                   {pendingSync ? (
                     <span className="text-xs">
                       <PendingSyncLabel />
@@ -2243,7 +2323,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                       <AlarmClockIcon aria-hidden className="size-3" />
                       <SnoozeWakeLabel snoozedUntil={props.snoozedUntil} />
                     </span>
-                  ) : (inFolder || isWokeStatus) && topStatus ? (
+                  ) : (inFolder || variant === "inbox" || isWokeStatus) && topStatus ? (
                     // Folder rows have no status line, so the status takes the time slot.
                     // The colored icon alone names the status, so the title keeps the room and
                     // the row doesn't shift as the label changes. The label stays for screen readers.
@@ -2253,6 +2333,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                         <span
                           className={cn(
                             "inline-flex items-center text-xs font-medium transition-opacity duration-200 starting:opacity-0 motion-reduce:transition-none",
+                            !multiline && "w-11 justify-end",
                             topStatus.className,
                           )}
                         />
@@ -2266,8 +2347,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                       </span>
                     </SharedTooltipTrigger>
                   ) : outline ? null : (
-                    <span className="text-xs transition-opacity duration-200 starting:opacity-0 motion-reduce:transition-none">
-                      <RelativeTimeLabel
+                    <span className="w-11 text-end text-xs whitespace-nowrap transition-opacity duration-200 starting:opacity-0 motion-reduce:transition-none">
+                      <TempsColonne
                         timestamp={
                           variantAction === "unsettle"
                             ? resolveSettledThreadTimestamp(thread)
@@ -2278,7 +2359,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                   )}
                   {/* J3: last, so logos line up with no gap, whatever the width of the time or status. */}
                   {multiline || outline || !shows("agents") ? null : (
-                    <span aria-hidden className="inline-flex shrink-0 items-center">
+                    <span
+                      aria-hidden
+                      className="inline-flex min-w-4 shrink-0 items-center justify-end"
+                    >
                       {providerIcon}
                     </span>
                   )}

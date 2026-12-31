@@ -222,11 +222,11 @@ export function RelativeTimeLabel(props: { timestamp: string | null }) {
 /** J3: fixed columns. The ones left of the first icon are dropped, which gives the title their room. */
 function CellulesFixes({
   cellules,
-  nuage,
+  nomMachine,
 }: {
   cellules: ReadonlyArray<ReactNode>;
-  /** What the last column holds, when another machine is connected. */
-  nuage: "icone" | "nom" | null;
+  /** The last column holds machine names. */
+  nomMachine: boolean;
 }) {
   const debut = cellules.findIndex((cellule) => cellule !== null);
   if (debut === -1) return null;
@@ -238,11 +238,9 @@ function CellulesFixes({
           key={debut + index}
           className={cn(
             "flex h-6 items-center justify-center *:h-full *:w-full",
-            nuage === null || debut + index < cellules.length - 1
-              ? "w-5 *:justify-center"
-              : nuage === "nom"
-                ? "w-12"
-                : "w-4 *:justify-end",
+            nomMachine && debut + index === cellules.length - 1
+              ? "w-9 ps-1"
+              : "w-5 *:justify-center",
           )}
         >
           {cellule}
@@ -1000,8 +998,8 @@ type SidebarThreadRowProps = {
   variant: "card" | "slim" | "folder" | "folder-multiline" | "outline" | "inbox";
   couleurMachine?: string | undefined;
   nomMachineVisible?: boolean | undefined;
-  /** Another machine is connected, so rows keep a column for its cloud. */
-  colonneNuage?: boolean | undefined;
+  /** Set once another machine is connected; rows then show which one they run on. */
+  machineLocale?: EnvironmentMachineKind | undefined;
   /** Outline rows: the last row ends the group's connector line. */
   branch?: import("./subchatTree").Branch | undefined;
   toggleBranch?: (key: string) => void;
@@ -1531,10 +1529,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     );
   // Threads that run on another machine (the VPS) get a cloud before the time.
   const primaryEnvironmentId = usePrimaryEnvironmentId();
-  const remoteLabel =
-    primaryEnvironmentId !== null && thread.environmentId !== primaryEnvironmentId
-      ? props.environmentLabel
-      : null;
+  const isLocal = thread.environmentId === primaryEnvironmentId;
+  const remoteLabel = isLocal ? null : props.environmentLabel;
   const title = isRenaming ? (
     <ThreadRenameInput
       title={renamingTitle}
@@ -1782,27 +1778,46 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       <MicIcon aria-hidden className="size-3.5 shrink-0" />
     </SharedTooltipTrigger>
   ) : null;
-  const remoteIcon = remoteLabel ? (
-    <SharedTooltipTrigger
-      render={
-        <span
-          role="img"
-          aria-label={remoteLabel}
-          className="inline-flex min-w-0 items-center gap-1 text-foreground/80 text-xs"
-          style={{ color: props.couleurMachine }}
-        />
-      }
-      side="top"
-      label={remoteLabel}
+  // J3: every row names its machine once there are several, so the column has no holes.
+  const machineLabel = isLocal ? gt`This machine` : remoteLabel;
+  const machineIcon =
+    props.machineLocale && machineLabel ? (
+      <SharedTooltipTrigger
+        render={
+          <span
+            role="img"
+            aria-label={machineLabel}
+            className={cn(
+              "inline-flex size-4 shrink-0 items-center justify-center",
+              !remoteLabel && "text-secondary-label/70",
+            )}
+            style={remoteLabel ? { color: props.couleurMachine } : undefined}
+          />
+        }
+        side="top"
+        label={machineLabel}
+      >
+        {remoteLabel ? (
+          <CloudFilledIcon aria-hidden className="size-3.5 shrink-0" />
+        ) : (
+          <EnvironmentMachineIcon
+            aria-hidden
+            kind={props.machineLocale}
+            className="size-3.5 shrink-0"
+          />
+        )}
+      </SharedTooltipTrigger>
+    ) : null;
+  // J3: the first word is enough to tell machines apart; the cloud's tooltip has the full name.
+  const nomMachine = remoteLabel ? (
+    <span
+      aria-hidden
+      className="truncate text-xs leading-6"
+      dir={textDirection(remoteLabel)}
+      style={{ color: props.couleurMachine }}
     >
-      <CloudFilledIcon aria-hidden className="size-3 shrink-0" />
-      {props.nomMachineVisible ? (
-        // J3: the first word is enough to tell machines apart; the tooltip has the full name.
-        <span className="min-w-0 truncate" dir={textDirection(remoteLabel)}>
-          {remoteLabel.split(" ")[0]}
-        </span>
-      ) : null}
-    </SharedTooltipTrigger>
+      {remoteLabel.split(" ")[0]}
+    </span>
   ) : null;
   const providerIcon = (
     <SidebarProviderStack
@@ -2252,7 +2267,23 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               </span>
             )}
             {outline && shows("projectIcon") ? projectFavicon : null}
-            {draftIndicator}
+            {machineIcon && !multiline ? (
+              <span
+                className={cn(
+                  "flex",
+                  // In a folder it fills the indent, beside the arrow of a chat that has subchats.
+                  inFolder && !outline && !props.branch?.depth
+                    ? cn(
+                        "absolute inset-y-0 items-center",
+                        props.branch?.hasChildren ? "start-4.5" : "start-2.5",
+                      )
+                    : "-mx-1.5",
+                )}
+              >
+                {machineIcon}
+              </span>
+            ) : null}
+            {multiline ? draftIndicator : null}
             {title}
             {outline ? (
               // The title keeps most of the line: a long machine name truncates first.
@@ -2268,13 +2299,13 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             {multiline || !shows("terminals") ? null : terminalStatusIcon}
             {multiline ? null : (
               <CellulesFixes
-                nuage={props.colonneNuage ? (props.nomMachineVisible ? "nom" : "icone") : null}
+                nomMachine={props.nomMachineVisible === true}
                 cellules={[
                   dictationIcon,
+                  draftIndicator,
                   shows("issues") ? issueBadge : null,
                   shows("pullRequest") ? prBadge : null,
-                  // Without another machine, no row can fill this column.
-                  ...(props.colonneNuage ? [remoteIcon] : []),
+                  ...(props.nomMachineVisible ? [nomMachine] : []),
                 ]}
               />
             )}

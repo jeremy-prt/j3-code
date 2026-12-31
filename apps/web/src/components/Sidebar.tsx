@@ -3929,6 +3929,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const autresMachines = [...environmentLabelById]
     .filter(([id]) => id !== primaryEnvironmentId)
     .map(([id, nom]) => ({ id, nom }));
+  const machineLocale =
+    autresMachines.length > 0
+      ? ((primaryEnvironmentId && environmentMachineById.get(primaryEnvironmentId)) ?? "laptop")
+      : undefined;
   const couleursMachines = couleursDesMachines(
     autresMachines.map(({ id }) => id),
     couleursChoisies,
@@ -3970,7 +3974,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           >
             <SidebarThreadHeader
               hasProjects={projects.length > 0 || excludedIds.length > 0}
-              affichage={<MenuMachines machines={autresMachines} couleurs={couleursMachines} />}
               projectScope={
                 <SidebarProjectScopeMenu
                   triggerRef={projectScopeTriggerRef}
@@ -3988,6 +3991,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   onToggleProjectScopeKey={toggleProjectScopeKey}
                   onOpenProjectSettings={openProjectSettings}
                   onOpenAddProject={openAddProjectCommandPalette}
+                  reglageNuages={
+                    <MenuMachines machines={autresMachines} couleurs={couleursMachines} />
+                  }
                 />
               }
               onNewThread={handleNewThreadClick}
@@ -4240,8 +4246,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                             groupTintEnabled ? groupIconColor(outline?.group.icon) : undefined
                           }
                           couleurMachine={couleursMachines.get(thread.environmentId)}
-                          nomMachineVisible={nomsMachines}
-                          colonneNuage={autresMachines.length > 0}
+                          nomMachineVisible={nomsMachines && autresMachines.length > 0}
+                          machineLocale={machineLocale}
                           layout={rowLayout}
                           section={section}
                           navigationParent={

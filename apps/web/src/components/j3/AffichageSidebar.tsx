@@ -1,10 +1,9 @@
 import * as Schema from "effect/Schema";
 import { useGT, useMessages } from "gt-react";
-import { CloudIcon } from "lucide-react";
+import { ChevronRightIcon, CloudIcon } from "lucide-react";
 
 import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { updateClientSettings, useClientSettings } from "../../hooks/useSettings";
-import { SidebarHeaderIconButton } from "../sidebar/SidebarThreadHeader";
 import {
   Menu,
   MenuCheckboxItem,
@@ -96,10 +95,21 @@ export function MenuMachines({
 
   return (
     <Menu>
-      <MenuTrigger render={<SidebarHeaderIconButton label={gt`Machine clouds`} />}>
-        <CloudIcon />
-      </MenuTrigger>
-      <MenuPopup align="end">
+      <div className="shrink-0 border-t border-border/70 p-1">
+        <MenuTrigger
+          render={
+            <button
+              type="button"
+              className="flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-1 text-left text-base outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:min-h-7 sm:text-sm"
+            />
+          }
+        >
+          <CloudIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+          <span className="min-w-0 flex-1 truncate">{gt`Machine clouds`}</span>
+          <ChevronRightIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+        </MenuTrigger>
+      </div>
+      <MenuPopup side="right" align="end">
         <MenuCheckboxItem checked={noms} onCheckedChange={(coche) => setNoms(coche)}>
           {gt`Machine names`}
         </MenuCheckboxItem>

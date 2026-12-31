@@ -348,7 +348,7 @@ export function useComposerMenuItems({
       slashCommandAtPromptStart,
     );
     const found = dedupeSlashMenuItems(searchSlashCommandItems(slashCommandItems, query));
-    return rangerMenuSlash(found, usageSkills, slashSection, now, query);
+    return rangerMenuSlash(messages, found, usageSkills, slashSection, now, query);
   })();
 
   const results = ((): ComposerCommandItem[] => {

@@ -1,4 +1,4 @@
-// oxlint-disable t3code/no-untranslated-copy -- J3 n'existe qu'en français
+import { T, useGT } from "gt-react";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -15,6 +15,7 @@ export function ImageHeader(props: {
   readonly hidden: boolean;
   readonly children: ReactNode;
 }) {
+  const gt = useGT();
   return (
     <div
       data-media-chrome=""
@@ -32,7 +33,7 @@ export function ImageHeader(props: {
         <span dir="auto" className="truncate font-medium text-sm text-white/90">
           {props.name}
         </span>
-        {props.count > 1 ? `${props.index + 1} sur ${props.count}` : null}
+        {props.count > 1 ? gt`${{ position: props.index + 1 }} of ${{ count: props.count }}` : null}
       </p>
       <div className="flex shrink-0 items-center gap-1">{props.children}</div>
     </div>
@@ -71,6 +72,7 @@ export function ImageNames(props: {
   readonly index: number;
   readonly onSelect: (index: number) => void;
 }) {
+  const gt = useGT();
   const { names, index } = props;
   // Des captures collées portent toutes le même nom : un numéro les distingue mieux.
   const repeated = new Set(names).size < names.length;
@@ -97,12 +99,12 @@ export function ImageNames(props: {
               position === index && "bg-white/16 text-white",
             )}
           >
-            {repeated ? `Image ${position + 1}` : <MiddleTruncate value={name} />}
+            {repeated ? gt`Image ${{ number: position + 1 }}` : <MiddleTruncate value={name} />}
           </button>
         ))}
       </div>
       <p className="hidden text-2xs text-white/45 sm:block">
-        {"← → ou balayer pour changer · Échap pour fermer"}
+        <T>← → or swipe to switch · Esc to close</T>
       </p>
     </div>
   );

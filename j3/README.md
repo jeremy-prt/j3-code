@@ -1,35 +1,36 @@
-# Modifier et mettre à jour J3 Code
+# Change and update J3 Code
 
-La branche `j3` est T3 Code à la version écrite dans `BASE`, plus l'interface de J3 Code. L'app garde le moteur officiel : seules l'interface et quelques retouches de `patch-desktop.mjs` changent.
+The `j3` branch is T3 Code at the version written in `BASE`, plus the J3 Code interface. The app keeps the official engine: only the interface and a few edits in `patch-desktop.mjs` change.
 
-## Faire une modif
+## Make a change
 
-| Modif                                                   | Quoi faire                                                                     | Pour la voir                 |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------ | ---------------------------- |
-| Couleurs, tailles, espacements, masquer un élément      | Éditer le thème dans `j3/themes` (couleurs et champ `css`), puis `j3/theme.sh` | Tout de suite                |
-| Déplacer ou ajouter un élément, changer un comportement | Éditer `apps/web/src`, puis `pnpm --filter @t3tools/web build`                 | La fenêtre se recharge seule |
-| Fichiers de `j3/desktop`, `patch-desktop.mjs`, icône    | Quitter J3 Code, puis `j3/installer.sh`                                        | À la réouverture             |
+| Change                                                    | What to do                                                                 | When you see it              |
+| --------------------------------------------------------- | -------------------------------------------------------------------------- | ---------------------------- |
+| Colors, sizes, spacing, hiding an element                 | Edit the theme in `j3/themes` (colors and `css` field), then `j3/theme.sh` | Right away                   |
+| Moving or adding an element, changing how something works | Edit `apps/web/src`, then `pnpm --filter @t3tools/web build`               | The window reloads by itself |
+| Files in `j3/desktop`, `patch-desktop.mjs`, the icon      | Quit J3 Code, then `j3/installer.sh`                                       | When you reopen the app      |
 
-- Toute modif d'interface à conserver s'ajoute dans [A-GARDER.md](A-GARDER.md). `node j3/verifier.mjs` contrôle la liste.
-- Contrôler les fichiers modifiés avec `pnpm exec effect-tsgo vp check <fichiers>` : `vp run check` échoue ici, tout le dépôt n'est pas installé.
-- Tests navigateur : Playwright n'a pas la version de Chromium attendue, et Chrome n'est plus installé. Mettre `playwright({ launchOptions: { executablePath: "<chrome-headless-shell de ~/Library/Caches/ms-playwright>" } })` dans `apps/web/vite.config.ts` le temps des tests, sans le committer.
-- Deux thèmes : `j3` (par défaut) et `j3-verre` (verre dépoli, le bureau se voit en flou derrière la fenêtre). On passe de l'un à l'autre dans Réglages > Apparence.
-- Terminal comme dans Brume (suggestions, menu Tab, couleurs) : charger `j3/terminal.zsh` à la fin du `.zshrc`. Il ne fait rien hors du terminal de J3.
-- Un thème modifié depuis les réglages de l'app se ramène ici avec `j3/theme.sh --reprendre`.
-- Finir par un commit : une mise à jour refuse de démarrer s'il reste des modifs non enregistrées.
-- Garder les modifs petites et hors des fichiers de T3 quand c'est possible : moins de conflits plus tard.
+- Add every interface change you want to keep to [A-GARDER.md](A-GARDER.md) (in French). `node j3/verifier.mjs` checks the list.
+- Write interface text in English in the code, with `gt` or `msg`, then run `gt generate` in `apps/web`, format the catalogs with `pnpm exec vp fmt` and translate the new keys in `fr.json`. See [14_i18n.md](../docs/internals/14_i18n.md).
+- Check the files you changed with `pnpm exec effect-tsgo vp check <files>`: `vp run check` fails here because the whole repository is not installed.
+- Browser tests: Playwright does not find the Chromium version it expects. Set `playwright({ launchOptions: { executablePath: "<chrome-headless-shell from ~/Library/Caches/ms-playwright>" } })` in `apps/web/vite.config.ts` while you test, and do not commit it.
+- Two themes: `j3` (default) and `j3-verre` (J3 Glass: frosted glass, the desktop shows blurred behind the window). Switch between them in Settings > Appearance.
+- Better terminal (suggestions, Tab menu, colors): load `j3/terminal.zsh` at the end of your `.zshrc`. It does nothing outside the J3 terminal.
+- `j3/theme.sh --reprendre` copies a theme you edited in the app's settings back here.
+- Finish with a commit: an update refuses to start while there are uncommitted changes.
+- Keep changes small and out of T3's own files when you can: fewer conflicts later.
 
-## Mettre à jour
+## Update
 
-L'app vérifie s'il existe une nouvelle version stable de T3 Code et affiche une notification en haut à droite.
+The app checks for new stable versions of T3 Code and shows a notification at the top right.
 
-1. **Appliquer** lance `mise-a-jour.sh preparer` : fusion dans une copie de travail, conflits réglés par Claude à partir de `A-GARDER.md`, fabrication, tests. L'app reste utilisable.
-2. **Redémarrer** ferme l'app, installe la nouvelle version, la rouvre et envoie la branche sur GitHub.
+1. **Apply** runs `mise-a-jour.sh preparer`: it merges in a working copy, Claude resolves conflicts using `A-GARDER.md`, then it builds and tests. You can keep using the app.
+2. **Restart** closes the app, installs the new version, reopens it and pushes the branch to GitHub.
 
-En cas d'échec, ni le dépôt ni l'app ne changent. Journal : `~/.j3-code/maj.log`. L'app précédente reste dans `~/Library/Caches/j3-code/precedente` : la renommer en `J3 Code.app` pour la remettre.
+If it fails, neither the repository nor the app changes. The log is in `~/.j3-code/maj.log`. The previous app stays in `~/Library/Caches/j3-code/precedente`: rename it to `J3 Code.app` to put it back.
 
-L'app est signée avec un certificat créé sur ce Mac (`~/.j3-code/signature.keychain-db`). Le garder : le recréer ferait redemander les autorisations de macOS.
+The app is signed with a certificate created on your Mac (`~/.j3-code/signature.keychain-db`). Keep it: macOS would ask for its permissions again with a new one.
 
-## Désinstaller
+## Uninstall
 
-Mettre à la corbeille l'app, `~/.j3-code`, `~/Library/Caches/j3-code` et `~/Library/Application Support/j3-code`.
+Move the app, `~/.j3-code`, `~/Library/Caches/j3-code` and `~/Library/Application Support/j3-code` to the Trash.

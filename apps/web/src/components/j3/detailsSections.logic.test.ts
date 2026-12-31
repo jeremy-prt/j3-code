@@ -11,8 +11,8 @@ describe("sectionsDetails", () => {
   it("réunit l'environnement et l'utilisation, même séparés dans l'ordre enregistré", () => {
     const sections = sectionsDetails(["context", "environment", "servers", "usage", "git"]);
     expect(sections.map(({ titre, blocs }) => [titre, blocs])).toEqual([
-      ["Utilisation", ["context", "usage"]],
-      ["Environnement", ["environment", "git"]],
+      ["Usage", ["context", "usage"]],
+      ["Environment", ["environment", "git"]],
       [null, ["servers"]],
     ]);
   });

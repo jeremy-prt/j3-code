@@ -172,7 +172,7 @@ function UpdateEverythingDialogContent({
                 : skipped.length > 0
                   ? gt`Nothing to update`
                   : gt`Up to date`
-              : titreMiseAJour(updateNames))}
+              : titreMiseAJour(updateNames, m))}
         </AlertDialogTitle>
         {!hasNothingToUpdate ? (
           <AlertDialogDescription>

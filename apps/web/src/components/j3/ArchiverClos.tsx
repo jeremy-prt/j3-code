@@ -1,6 +1,6 @@
-// oxlint-disable t3code/no-untranslated-copy -- J3 n'existe qu'en français
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { useGT, useMessages } from "gt-react";
 import { ArchiveIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -12,12 +12,14 @@ import { archiverTout, messageEchec, questionArchivage } from "./archiverClos.lo
 
 /** Range d'un coup dans les archives tous les fils de la section « Clos ». */
 export function ArchiverClos({ fils }: { readonly fils: ReadonlyArray<EnvironmentThreadShell> }) {
+  const gt = useGT();
+  const m = useMessages();
   const { archiveThread } = useThreadActions();
   const [enCours, setEnCours] = useState(false);
   if (fils.length === 0) return null;
 
   const archiver = async () => {
-    const accord = await readLocalApi()?.dialogs.confirm(questionArchivage(fils.length));
+    const accord = await readLocalApi()?.dialogs.confirm(questionArchivage(fils.length, m));
     if (!accord) return;
     setEnCours(true);
     const echecs = await archiverTout(fils, async (fil) => {
@@ -25,17 +27,17 @@ export function ArchiverClos({ fils }: { readonly fils: ReadonlyArray<Environmen
       return resultat._tag !== "Failure";
     }).finally(() => setEnCours(false));
     if (echecs > 0)
-      toastManager.add(stackedThreadToast({ type: "error", title: messageEchec(echecs) }));
+      toastManager.add(stackedThreadToast({ type: "error", title: messageEchec(echecs, m) }));
   };
 
   return (
     <SharedTooltipTrigger
       side="top"
-      label="Tout archiver"
+      label={gt`Archive all`}
       render={
         <button
           type="button"
-          aria-label="Tout archiver"
+          aria-label={gt`Archive all`}
           aria-busy={enCours}
           disabled={enCours}
           onClick={() => void archiver()}

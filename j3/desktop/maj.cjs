@@ -29,7 +29,7 @@ function lireEtat() {
   try {
     const suivi = JSON.parse(fs.readFileSync(ETAT, "utf8"));
     if (suivi.etat === "en-cours" && !vivant(suivi.pid))
-      return { ...suivi, etat: "echec", message: "préparation interrompue" };
+      return { ...suivi, etat: "echec", message: "the update was interrupted" };
     return suivi;
   } catch {
     return { etat: "repos" };
@@ -63,7 +63,7 @@ function lancer(...args) {
     env: {
       HOME: process.env.HOME,
       USER: process.env.USER,
-      LANG: "fr_FR.UTF-8",
+      LANG: "en_US.UTF-8",
       PATH: "/usr/bin:/bin:/usr/sbin:/sbin",
       ...(process.env.SSH_AUTH_SOCK ? { SSH_AUTH_SOCK: process.env.SSH_AUTH_SOCK } : {}),
     },
@@ -82,7 +82,7 @@ ipcMain.handle("j3-maj-appliquer", async (event) => {
     const pid = lancer("preparer", version);
     fs.writeFileSync(
       ETAT,
-      JSON.stringify({ etat: "en-cours", version, message: "démarrage", pid: pid ?? 0 }),
+      JSON.stringify({ etat: "en-cours", version, message: "starting", pid: pid ?? 0 }),
     );
   }
   return lire();

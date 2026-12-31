@@ -1,4 +1,5 @@
 import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
+import { mSource } from "gt-react";
 import { describe, expect, it } from "vite-plus/test";
 
 import type { ComposerCommandItem } from "../chat/ComposerCommandMenu";
@@ -36,38 +37,36 @@ const ITEMS = [commande("goal"), commande("compact"), ...[...SKILLS, "j-subagent
 
 describe("rangerMenuSlash", () => {
   it("montre les skills les plus utilisés, puis les commandes courantes", () => {
-    expect(labels(rangerMenuSlash(ITEMS, USAGE_DE_DEPART, null, MAINTENANT))).toEqual([
+    expect(labels(rangerMenuSlash(mSource, ITEMS, USAGE_DE_DEPART, null, MAINTENANT))).toEqual([
       "/j-ship",
       "/j-resume",
       "/j-subagent",
       "/j-review",
-      "Tous les skills",
+      "All skills",
       "/compact",
-      "Toutes les commandes",
+      "All commands",
     ]);
   });
 
   it("range tous les skills, ceux des plug-ins en dernier", () => {
-    const tous = labels(rangerMenuSlash(ITEMS, USAGE_DE_DEPART, "skills", MAINTENANT));
-    expect(tous[0]).toBe("Tous les skills");
+    const tous = labels(rangerMenuSlash(mSource, ITEMS, USAGE_DE_DEPART, "skills", MAINTENANT));
+    expect(tous[0]).toBe("All skills");
     expect(tous).toHaveLength(8);
     expect(tous.slice(-2)).toEqual(["/j-apex", "/anthropic-skills:docx"]);
   });
 
   it("ouvre toutes les commandes sans les skills", () => {
-    expect(labels(rangerMenuSlash(ITEMS, USAGE_DE_DEPART, "commandes", MAINTENANT))).toEqual([
-      "Toutes les commandes",
-      "/goal",
-      "/compact",
-    ]);
+    expect(
+      labels(rangerMenuSlash(mSource, ITEMS, USAGE_DE_DEPART, "commandes", MAINTENANT)),
+    ).toEqual(["All commands", "/goal", "/compact"]);
   });
 
   it("reconnaît les skills annoncés comme des commandes avant la lecture du dossier", () => {
     const items = ["goal", "j-ship", "j-resume"].map(commande);
-    expect(labels(rangerMenuSlash(items, USAGE_DE_DEPART, null, MAINTENANT))).toEqual([
+    expect(labels(rangerMenuSlash(mSource, items, USAGE_DE_DEPART, null, MAINTENANT))).toEqual([
       "/j-ship",
       "/j-resume",
-      "Toutes les commandes",
+      "All commands",
     ]);
   });
 
@@ -75,25 +74,25 @@ describe("rangerMenuSlash", () => {
     let usage = USAGE_DE_DEPART;
     const plusTard = MAINTENANT + 30 * JOUR;
     for (let i = 0; i < 2; i++) usage = noterSkill(usage, "j-apex", plusTard);
-    expect(labels(rangerMenuSlash(ITEMS, usage, null, plusTard))[0]).toBe("/j-apex");
+    expect(labels(rangerMenuSlash(mSource, ITEMS, usage, null, plusTard))[0]).toBe("/j-apex");
   });
 
   it("ne montre qu'une fois une commande que J3 et Claude ont tous les deux", () => {
     const items = [commande("model"), commande("model"), commande("goal")];
-    expect(labels(rangerMenuSlash(items, USAGE_DE_DEPART, null, MAINTENANT))).toEqual([
+    expect(labels(rangerMenuSlash(mSource, items, USAGE_DE_DEPART, null, MAINTENANT))).toEqual([
       "/model",
-      "Toutes les commandes",
+      "All commands",
     ]);
   });
 
   it("n'ajoute aucune entrée quand rien n'est caché", () => {
-    expect(labels(rangerMenuSlash([skill("j-ship")], USAGE_DE_DEPART, null, MAINTENANT))).toEqual([
-      "/j-ship",
-    ]);
+    expect(
+      labels(rangerMenuSlash(mSource, [skill("j-ship")], USAGE_DE_DEPART, null, MAINTENANT)),
+    ).toEqual(["/j-ship"]);
   });
 
   const chercher = (items: ComposerCommandItem[], recherche: string) =>
-    rangerMenuSlash(items, USAGE_DE_DEPART, null, MAINTENANT, recherche);
+    rangerMenuSlash(mSource, items, USAGE_DE_DEPART, null, MAINTENANT, recherche);
 
   it("garde la séparation pendant la frappe, quatre lignes au plus de chaque côté", () => {
     const items = [
@@ -101,18 +100,18 @@ describe("rangerMenuSlash", () => {
       ...["j-a", "j-b", "j-ship", "j-c", "j-resume"].map(skill),
     ];
     const groupes = chercher(items, "j");
-    expect(groupes.map(({ titre }) => titre)).toEqual(["Skills", "Commandes"]);
+    expect(groupes.map(({ titre }) => titre)).toEqual(["Skills", "Commands"]);
     expect(labels(groupes)).toEqual([
       "/j-ship",
       "/j-resume",
       "/j-a",
       "/j-b",
-      "Tous les skills correspondants",
+      "All matching skills",
       "/jet",
       "/jobs",
       "/join",
       "/json",
-      "Toutes les commandes correspondantes",
+      "All matching commands",
     ]);
   });
 

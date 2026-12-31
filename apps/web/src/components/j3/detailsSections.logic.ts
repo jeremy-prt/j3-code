@@ -1,10 +1,12 @@
+import { msg, type Msg } from "gt-react";
+
 import {
   isDefaultThreadDetailsOrder,
   moveThreadDetailsBlock,
   type ThreadDetailsBlockId,
 } from "../chat/threadDetailsItems";
 
-const TITRES = { environnement: "Environnement", utilisation: "Utilisation" } as const;
+const TITRES = { environnement: msg("Environment"), utilisation: msg("Usage") } as const;
 
 type Titre = keyof typeof TITRES;
 
@@ -24,7 +26,7 @@ const SECTION_DU_BLOC: Partial<Record<ThreadDetailsBlockId, Titre>> = {
 export interface SectionDetails {
   readonly id: string;
   /** Absent quand le bloc affiche lui-même son titre (serveurs, tâches…). */
-  readonly titre: string | null;
+  readonly titre: string | Msg | null;
   readonly blocs: ThreadDetailsBlockId[];
 }
 

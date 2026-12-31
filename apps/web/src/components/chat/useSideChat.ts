@@ -136,8 +136,8 @@ export function useSideChat(input: {
         commandId,
         sourceThreadId: threadRef.threadId,
         targetThreadId,
-        // oxlint-disable-next-line t3code/no-untranslated-copy -- J3 : titre enregistré tel quel sur le serveur, donc directement en français
-        title: "Discussion annexe",
+        // J3 : enregistré tel quel sur le serveur, dans la langue de l'app au moment de la création.
+        title: m(msg("Side chat")),
       },
     });
     if (fork._tag === "Failure") {

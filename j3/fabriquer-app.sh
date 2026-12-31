@@ -5,27 +5,27 @@
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/commun.sh"
 
-tag="${1:?version manquante}"
-sortie="${2:?dossier de sortie manquant}"
+tag="${1:?missing version}"
+sortie="${2:?missing output folder}"
 version="${tag#v}"
 nom="J3 Code"
 ici="$J3_DEPOT/j3"
 client="$J3_DEPOT/apps/web/dist"
-[[ -f "$client/index.html" ]] || { echo "interface absente, la fabriquer d'abord" >&2; exit 1; }
+[[ -f "$client/index.html" ]] || { echo "the interface is missing, build it first" >&2; exit 1; }
 
 travail="$(mktemp -d "${TMPDIR:-/tmp}/j3-app.XXXXXX")"
 trap 'rm -rf "${travail:?}"' EXIT
 arch="$(uname -m)"
 [[ "$arch" == arm64 ]] || arch=x64
 
-echo "téléchargement de T3 Code $tag"
+echo "downloading T3 Code $tag"
 curl -fsSL --retry 3 -o "$travail/app.zip" \
   "https://github.com/pingdotgg/t3code/releases/download/$tag/T3-Code-$version-$arch.zip"
 ditto -x -k "$travail/app.zip" "$travail/officielle"
 officielle="$(find "$travail/officielle" -maxdepth 1 -name '*.app' | head -1)"
-[[ -n "$officielle" ]] || { echo "aucune app dans l'archive" >&2; exit 1; }
+[[ -n "$officielle" ]] || { echo "no app in the archive" >&2; exit 1; }
 codesign --verify --deep --strict -R='anchor apple generic and certificate leaf[subject.OU] = "ARK85ZXQ4Z"' "$officielle" ||
-  { echo "l'app téléchargée n'est pas signée par T3 Tools" >&2; exit 1; }
+  { echo "the downloaded app is not signed by T3 Tools" >&2; exit 1; }
 
 app="$travail/$nom.app"
 mv "$officielle" "$app"
@@ -67,12 +67,12 @@ ecrire "$plist" CFBundleIdentifier dev.jeremy-prt.j3code
 /usr/libexec/PlistBuddy -c "Delete :ElectronAsarIntegrity" "$plist" 2>/dev/null || true
 
 xattr -cr "$app"
-signer_app "$app" 2>/dev/null || { echo "signature impossible" >&2; exit 1; }
+signer_app "$app" 2>/dev/null || { echo "could not sign the app" >&2; exit 1; }
 codesign --verify --deep "$app"
 obtenue="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$plist")"
-[[ "$obtenue" == "$version" ]] || { echo "version $obtenue au lieu de $version" >&2; exit 1; }
+[[ "$obtenue" == "$version" ]] || { echo "got version $obtenue instead of $version" >&2; exit 1; }
 
 mkdir -p "$sortie"
 rm -rf "${sortie:?}/J3 Code.app"
 mv "$app" "$sortie/J3 Code.app"
-echo "fabriquée : $sortie/J3 Code.app ($version)"
+echo "built: $sortie/J3 Code.app ($version)"

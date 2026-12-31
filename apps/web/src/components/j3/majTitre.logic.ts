@@ -1,7 +1,12 @@
-// oxlint-disable t3code/no-untranslated-copy -- J3 n'existe qu'en français
+import { msg } from "gt-react";
+
+import type { MessageResolver } from "~/i18n/messages";
+
 /** « Mettre à jour Claude Code ? » : nomme ce qui change plutôt que le nombre de machines. */
-export function titreMiseAJour(noms: ReadonlyArray<string>): string {
-  return noms.length === 0 || noms.length > 2
-    ? "Installer les mises à jour ?"
-    : `Mettre à jour ${noms.join(" et ")} ?`;
+export function titreMiseAJour(noms: ReadonlyArray<string>, m: MessageResolver): string {
+  const [name, other] = noms;
+  if (name === undefined || noms.length > 2) return m(msg("Install the updates?"));
+  return other === undefined
+    ? m(msg`Update ${{ name }}?`)
+    : m(msg`Update ${{ name }} and ${{ other }}?`);
 }

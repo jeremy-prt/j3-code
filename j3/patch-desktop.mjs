@@ -5,7 +5,7 @@ import * as NodePath from "node:path";
 import * as NodeURL from "node:url";
 
 const [dossier, depot] = process.argv.slice(2);
-if (!dossier || !depot) throw new Error("usage : patch-desktop.mjs <dist-electron> <dépôt>");
+if (!dossier || !depot) throw new Error("usage: patch-desktop.mjs <dist-electron> <repository>");
 const ponts = NodePath.join(NodePath.dirname(NodeURL.fileURLToPath(import.meta.url)), "desktop");
 
 function retoucher(fichier, ...changements) {
@@ -15,7 +15,7 @@ function retoucher(fichier, ...changements) {
     const trouves = texte.split(avant).length - 1;
     if (trouves !== 1)
       throw new Error(
-        `${fichier} : ${trouves} repère(s) au lieu d'un pour ${JSON.stringify(avant)}`,
+        `${fichier}: found ${trouves} matches instead of one for ${JSON.stringify(avant)}`,
       );
     texte = texte.replace(avant, () => apres);
   }

@@ -295,7 +295,7 @@ it("J3: offers no Send now, by button or shortcut, for a message that names a sk
   const ref = createRef<QueuedRunsControlHandle>();
   await using screen = await renderQueue({ ref, skills: [{ name: "j-recap" }] });
 
-  await expect.element(page.getByText("Partira à la fin du tour")).toBeVisible();
+  await expect.element(page.getByText("Sends when this turn ends")).toBeVisible();
   await expect.element(page.getByRole("button", { name: "Send now" })).not.toBeInTheDocument();
   expect(ref.current?.steerNext(false)).toBe(true);
   expect(state.commandCalls).toBe(0);

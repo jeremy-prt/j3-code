@@ -16,10 +16,10 @@ for depot in "$J3_DEPOT"/j3/themes/*.json; do
   if [[ "${1:-}" == --reprendre ]]; then
     [[ -e "$actif" ]] || continue
     sed "s/$id/__LOCAL_ENVIRONMENT_ID__/g" "$actif" > "$depot.tmp" && mv "$depot.tmp" "$depot"
-    echo "$(basename "$depot" .json) : repris de l'app dans le dépôt"
+    echo "$(basename "$depot" .json): copied from the app to the repository"
   else
     node -e 'JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"))' "$depot"
     sed "s/__LOCAL_ENVIRONMENT_ID__/$id/g" "$depot" > "$actif.tmp" && mv "$actif.tmp" "$actif"
-    echo "$(basename "$depot" .json) : appliqué"
+    echo "$(basename "$depot" .json): applied"
   fi
 done

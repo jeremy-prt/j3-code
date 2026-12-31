@@ -1,3 +1,4 @@
+import { mSource } from "gt-react";
 import { describe, expect, it } from "vite-plus/test";
 
 import { plusRecente, vueMaj, type EtatMaj } from "./maj.logic";
@@ -12,24 +13,24 @@ describe("maj.logic", () => {
   });
 
   it("ne montre rien quand l'app est à jour ou que GitHub ne répond pas", () => {
-    expect(vueMaj(null)).toBeNull();
-    expect(vueMaj(base)).toBeNull();
-    expect(vueMaj({ ...base, derniere: null })).toBeNull();
+    expect(vueMaj(null, mSource)).toBeNull();
+    expect(vueMaj(base, mSource)).toBeNull();
+    expect(vueMaj({ ...base, derniere: null }, mSource)).toBeNull();
   });
 
   it("propose la nouvelle version", () => {
     const etat = { ...base, derniere: "0.1.18" };
-    expect(vueMaj(etat)?.action?.commande).toBe("appliquer");
+    expect(vueMaj(etat, mSource)?.action?.commande).toBe("appliquer");
   });
 
   it("suit la préparation, puis propose de redémarrer", () => {
     const etat = { ...base, derniere: "0.1.18", version: "0.1.18" };
-    expect(vueMaj({ ...etat, etat: "en-cours" })?.action).toBeUndefined();
-    expect(vueMaj({ ...etat, etat: "pret" })?.action?.commande).toBe("installer");
-    expect(vueMaj({ ...etat, etat: "echec", message: "x" })?.genre).toBe("echec");
+    expect(vueMaj({ ...etat, etat: "en-cours" }, mSource)?.action).toBeUndefined();
+    expect(vueMaj({ ...etat, etat: "pret" }, mSource)?.action?.commande).toBe("installer");
+    expect(vueMaj({ ...etat, etat: "echec", message: "x" }, mSource)?.genre).toBe("echec");
   });
 
   it("oublie l'état d'une version déjà installée", () => {
-    expect(vueMaj({ ...base, version: "0.1.17", etat: "echec" })).toBeNull();
+    expect(vueMaj({ ...base, version: "0.1.17", etat: "echec" }, mSource)).toBeNull();
   });
 });

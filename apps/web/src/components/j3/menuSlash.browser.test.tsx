@@ -1,6 +1,7 @@
 import "~/index.css";
 
 import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
+import { mSource } from "gt-react";
 import { useRef, useState } from "react";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
@@ -38,7 +39,14 @@ function Menu({ query, onSelect }: { query: string; onSelect: () => void }) {
   const [actif, setActif] = useState<string | null>(null);
   const formulaire = useRef<HTMLFormElement>(null);
   const trouves = ITEMS.filter((item) => item.label.includes(query));
-  const groupes = rangerMenuSlash(trouves, USAGE_DE_DEPART, null, Date.UTC(2026, 11, 25), query);
+  const groupes = rangerMenuSlash(
+    mSource,
+    trouves,
+    USAGE_DE_DEPART,
+    null,
+    Date.UTC(2026, 11, 25),
+    query,
+  );
   return (
     <div className="dark flex h-screen [--chat-composer-drawer-inset:1rem] items-end bg-background p-4 text-foreground">
       <div ref={setAncre} className="h-12 w-full rounded-full border px-6 py-3">
@@ -69,8 +77,8 @@ const infobulle = () => document.querySelector('[data-slot="tooltip-popup"]');
 
 it("s'ouvre avec les noms seuls, sans ligne choisie ni description", async () => {
   await using _screen = await render(<Menu query="" onSelect={vi.fn()} />);
-  await expect.element(page.getByText("Tous les skills")).toBeVisible();
-  await expect.element(page.getByText("Commandes", { exact: true })).toBeVisible();
+  await expect.element(page.getByText("All skills")).toBeVisible();
+  await expect.element(page.getByText("Commands", { exact: true })).toBeVisible();
   expect(document.querySelector('[data-slot="command-item"][data-active]')).toBeNull();
   expect(document.body.textContent).not.toContain("Description");
   expect(infobulle()).toBeNull();

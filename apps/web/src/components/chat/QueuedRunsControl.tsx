@@ -449,8 +449,7 @@ export function QueuedRunsControl({
                   </>
                 ) : item.waitsForSkill && activeRun !== null && !isEditing ? (
                   <span className="px-1">
-                    {/* oxlint-disable-next-line t3code/no-untranslated-copy -- J3 n'existe qu'en français */}
-                    Partira à la fin du tour
+                    <T>Sends when this turn ends</T>
                   </span>
                 ) : null}
                 {item.pending ? (

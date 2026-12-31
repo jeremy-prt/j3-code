@@ -1,5 +1,7 @@
 import * as Schema from "effect/Schema";
+import { msg } from "gt-react";
 
+import type { MessageResolver } from "~/i18n/messages";
 import type { ComposerCommandItem } from "../chat/ComposerCommandMenu";
 
 /** Nombre d'utilisations et date de la dernière, par nom de skill. */
@@ -67,6 +69,7 @@ function rang(item: ComposerCommandItem, recherche: string): number {
  * commandes, et le reste derrière une entrée. `trouves` arrive trié par pertinence.
  */
 export function rangerMenuSlash(
+  m: MessageResolver,
   trouves: ReadonlyArray<ComposerCommandItem>,
   usage: UsageSkills,
   section: SectionSlash | null,
@@ -106,10 +109,8 @@ export function rangerMenuSlash(
     })
     .toSorted(recherche ? parNom : () => 0);
 
-  const titreSkills = recherche ? "Tous les skills correspondants" : "Tous les skills";
-  const titreCommandes = recherche
-    ? "Toutes les commandes correspondantes"
-    : "Toutes les commandes";
+  const titreSkills = m(recherche ? msg("All matching skills") : msg("All skills"));
+  const titreCommandes = m(recherche ? msg("All matching commands") : msg("All commands"));
   if (section === "skills" && skills.length > 0) {
     return [{ titre: null, items: [entree(null, ID_RETOUR, titreSkills), ...skills] }];
   }
@@ -122,14 +123,14 @@ export function rangerMenuSlash(
     : commandes.filter((item) => COMMANDES_EN_TETE.has(nomDe(item)));
   const groupes: GroupeSlash[] = [
     {
-      titre: "Skills",
+      titre: m(msg("Skills")),
       items: [
         ...skills.slice(0, EN_TETE),
         ...(skills.length > EN_TETE ? [entree("skills", "menu:skills", titreSkills)] : []),
       ],
     },
     {
-      titre: "Commandes",
+      titre: m(msg("Commands")),
       items: [
         ...commandesEnTete,
         ...(commandes.length > commandesEnTete.length

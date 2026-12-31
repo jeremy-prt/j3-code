@@ -1,14 +1,29 @@
-// oxlint-disable t3code/no-untranslated-copy -- J3 n'existe qu'en français
-export function questionArchivage(nombre: number): string {
-  return nombre === 1
-    ? "Archiver le fil clos ?\nIl reste disponible dans Réglages > Archive."
-    : `Archiver les ${nombre} fils clos ?\nIls restent disponibles dans Réglages > Archive.`;
+import { msg, part, plural } from "gt-react";
+
+import type { MessageResolver } from "~/i18n/messages";
+
+export function questionArchivage(count: number, m: MessageResolver): string {
+  return m(
+    msg`${plural(
+      { count },
+      {
+        one: "Archive the settled thread?\nIt stays available in Settings > Archive.",
+        other: part`Archive ${{ count }} settled threads?\nThey stay available in Settings > Archive.`,
+      },
+    )}`,
+  );
 }
 
-export function messageEchec(echecs: number): string {
-  return echecs === 1
-    ? "1 fil n'a pas pu être archivé"
-    : `${echecs} fils n'ont pas pu être archivés`;
+export function messageEchec(count: number, m: MessageResolver): string {
+  return m(
+    msg`${plural(
+      { count },
+      {
+        one: part`${{ count }} thread could not be archived`,
+        other: part`${{ count }} threads could not be archived`,
+      },
+    )}`,
+  );
 }
 
 /** Archive les fils un par un, sans s'arrêter à un échec, et renvoie le nombre d'échecs. */

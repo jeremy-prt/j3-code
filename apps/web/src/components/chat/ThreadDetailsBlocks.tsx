@@ -166,7 +166,7 @@ export function ThreadDetailsBlocks(props: {
                 {titre === null ? (
                   rows
                 ) : (
-                  <ThreadDetailsSection headingId={`thread-details-${id}-heading`} title={titre}>
+                  <ThreadDetailsSection headingId={`thread-details-${id}-heading`} title={m(titre)}>
                     <div className="flex flex-col">{rows}</div>
                   </ThreadDetailsSection>
                 )}

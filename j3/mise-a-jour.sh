@@ -28,7 +28,7 @@ suivre() {
     fs.writeFileSync(f + ".tmp", JSON.stringify({ etat, message, version, pid: Number(PID), commit }));
     fs.renameSync(f + ".tmp", f);
   ' "$suivi"
-  echo "[$(date '+%F %T')] $1 : $2"
+  echo "[$(date '+%F %T')] $1: $2"
 }
 echec() { trap - EXIT; suivre echec "$1"; exit 1; }
 lire() { node -p 'JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"))[process.argv[2]] ?? ""' "$suivi" "$1"; }
@@ -50,23 +50,23 @@ verifier() {
 }
 
 preparer() {
-  version="${1:?version manquante}"
-  [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "version invalide" >&2; exit 1; }
+  version="${1:?missing version}"
+  [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "invalid version" >&2; exit 1; }
   local tag="v$version" base journal="$J3_CACHE/verification.log"
-  trap 'suivre echec "arrêt imprévu, détail dans ~/.j3-code/maj.log"' EXIT
-  suivre en-cours "récupération de T3"
+  trap 'suivre echec "unexpected stop, see ~/.j3-code/maj.log"' EXIT
+  suivre en-cours "fetching T3 Code"
 
   cd "$J3_DEPOT"
-  [[ "$(git branch --show-current)" == j3 ]] || echec "le dossier j3-code n'est pas sur la branche j3"
-  [[ -z "$(git status --porcelain --untracked-files=no)" ]] || echec "changements non commités dans le dossier j3-code"
+  [[ "$(git branch --show-current)" == j3 ]] || echec "the j3-code folder is not on the j3 branch"
+  [[ -z "$(git status --porcelain --untracked-files=no)" ]] || echec "there are uncommitted changes in the j3-code folder"
   base="$(cat j3/BASE)"
-  git fetch -q upstream "refs/tags/$tag:refs/tags/$tag" || echec "impossible de récupérer T3 $version"
+  git fetch -q upstream "refs/tags/$tag:refs/tags/$tag" || echec "could not fetch T3 Code"
   if [[ -e "$chantier" ]]; then git worktree remove --force "$chantier"; fi
   git worktree prune
   git worktree add -q --detach "$chantier" j3
   cd "$chantier"
 
-  suivre en-cours "fusion du code"
+  suivre en-cours "merging the code"
   if ! git merge -q --no-ff --no-commit "$tag"; then
     if git diff --name-only --diff-filter=U | grep -qx pnpm-lock.yaml; then
       git checkout -q --theirs pnpm-lock.yaml && git add pnpm-lock.yaml
@@ -76,73 +76,73 @@ preparer() {
       git checkout -q --ours -- "$image" && git add -- "$image"
     done
     if [[ -n "$(git diff --name-only --diff-filter=U)" ]]; then
-      suivre en-cours "résolution des conflits"
+      suivre en-cours "resolving conflicts"
       demander_a_claude "Tu es dans $chantier, au milieu d'une fusion git de T3 Code $tag dans la branche j3 de J3 Code. \
 Règle chaque conflit en gardant à la fois les nouveautés de T3 et les modifs de J3 Code. \
 Lis d'abord j3/A-GARDER.md : tout ce qui y figure doit survivre. Si T3 a déplacé ou réécrit un composant, reporte la modif au nouvel endroit \
 et mets à jour le fichier et le repère dans j3/A-GARDER.md, sans jamais retirer une ligne. \
 Fais git add des fichiers réglés, vérifie avec node j3/verifier.mjs, et ne committe pas."
     fi
-    [[ -z "$(git diff --name-only --diff-filter=U)" ]] || echec "Claude n'a pas pu régler tous les conflits"
-    ! git grep -nE '^(<<<<<<<|>>>>>>>) ' -- apps packages j3 >/dev/null || echec "il reste des marques de conflit"
+    [[ -z "$(git diff --name-only --diff-filter=U)" ]] || echec "Claude could not resolve every conflict"
+    ! git grep -nE '^(<<<<<<<|>>>>>>>) ' -- apps packages j3 >/dev/null || echec "conflict markers are left in the code"
   fi
   local attendues; attendues="$(git show j3:j3/A-GARDER.md | grep -c '^| .*`.*`')"
   echo "$tag" > j3/BASE
 
-  suivre en-cours "dépendances"
-  installer_dependances --no-frozen-lockfile || echec "installation des dépendances"
+  suivre en-cours "installing dependencies"
+  installer_dependances --no-frozen-lockfile || echec "could not install the dependencies"
 
-  suivre en-cours "fabrication et tests"
+  suivre en-cours "building and testing"
   if ! verifier >"$journal" 2>&1; then
-    suivre en-cours "correction de la fabrication"
+    suivre en-cours "fixing the build"
     demander_a_claude "Tu es dans $chantier : J3 Code vient de passer de T3 Code $base à $tag, et le contrôle échoue. \
 Lis le journal $journal et j3/A-GARDER.md. Corrige la cause avec le plus petit changement qui garde les nouveautés de T3 et toutes les modifs de J3 Code. \
 Ne désactive aucun test, ne retire aucune ligne de j3/A-GARDER.md, ne committe pas. Vérifie avec node j3/verifier.mjs et pnpm --filter @t3tools/web build."
-    verifier >"$journal" 2>&1 || echec "la nouvelle version ne se fabrique pas, détail dans ~/Library/Caches/j3-code/verification.log"
+    verifier >"$journal" 2>&1 || echec "the new version does not build, see ~/Library/Caches/j3-code/verification.log"
   fi
-  (( $(grep -c '^| .*`.*`' j3/A-GARDER.md) >= attendues )) || echec "une personnalisation à garder a disparu de la liste"
+  (( $(grep -c '^| .*`.*`' j3/A-GARDER.md) >= attendues )) || echec "a customization to keep is missing from the list"
 
-  suivre en-cours "fabrication de l'app"
-  J3_DEPOT_FINAL="$J3_DEPOT" j3/fabriquer-app.sh "$tag" "$prete" || echec "fabrication de l'app"
+  suivre en-cours "building the app"
+  J3_DEPOT_FINAL="$J3_DEPOT" j3/fabriquer-app.sh "$tag" "$prete" || echec "could not build the app"
   git add -A
   git diff --cached --quiet ||
     git commit -q --no-verify -m "deps: mise à jour de T3 Code $base → $tag"
   trap - EXIT
-  suivre pret "prête" "$(git rev-parse HEAD)"
+  suivre pret "ready" "$(git rev-parse HEAD)"
 }
 
 installer() {
-  [[ "$(lire etat)" == pret ]] || { echo "aucune mise à jour prête" >&2; exit 1; }
+  [[ "$(lire etat)" == pret ]] || { echo "no update is ready" >&2; exit 1; }
   version="$(lire version)"
   local commit; commit="$(lire commit)"
   for _ in $(seq 120); do app_ouverte || break; sleep 1; done
-  ! app_ouverte || echec "J3 Code est resté ouvert"
+  ! app_ouverte || echec "J3 Code stayed open"
   trap 'open "$J3_APP"' EXIT
 
   cd "$J3_DEPOT"
   if ! { [[ -z "$(git status --porcelain --untracked-files=no)" && "$(git branch --show-current)" == j3 ]] &&
     git merge -q --ff-only "$commit"; }; then
-    suivre echec "le dossier j3-code a changé pendant la préparation"
+    suivre echec "the j3-code folder changed during the update"
     exit 1
   fi
   if ! poser_app "$prete/J3 Code.app"; then
-    suivre echec "copie de l'app"
+    suivre echec "could not copy the app"
     exit 1
   fi
   rm -rf "${J3_DEPOT:?}/apps/web/dist"
   cp -R "$chantier/apps/web/dist" "$J3_DEPOT/apps/web/dist"
   rm -rf "${prete:?}/J3 Code.app"
-  suivre repos "installée"
+  suivre repos "installed"
   trap - EXIT
   open "$J3_APP"
 
   git worktree remove --force "$chantier" || true
-  installer_dependances --frozen-lockfile || echo "dépendances à réinstaller"
-  git push -q origin j3 || echo "envoi sur GitHub raté, à refaire avec git push"
+  installer_dependances --frozen-lockfile || echo "dependencies need to be installed again"
+  git push -q origin j3 || echo "could not push to GitHub, run git push to retry"
 }
 
 case "${1:-}" in
   preparer) preparer "${2:-}" ;;
   installer) installer ;;
-  *) echo "usage : mise-a-jour.sh preparer <version> | installer" >&2; exit 2 ;;
+  *) echo "usage: mise-a-jour.sh preparer <version> | installer" >&2; exit 2 ;;
 esac

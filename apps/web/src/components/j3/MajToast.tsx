@@ -1,6 +1,8 @@
+import { msg, useMessages } from "gt-react";
 import { DownloadIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import type { MessageResolver } from "~/i18n/messages";
 import { toastManager } from "../ui/toast";
 import { vueMaj, type EtatMaj, type VueMaj } from "./maj.logic";
 
@@ -20,6 +22,7 @@ const TYPES = { "en-cours": "loading", pret: "success", echec: "error" } as cons
 
 /** Suit les mises à jour de T3 Code et tient à jour un seul toast, en haut à droite. */
 export function MajToast() {
+  const m = useMessages();
   const [etat, setEtat] = useState<EtatMaj | null>(null);
   const enCours = etat?.etat === "en-cours";
 
@@ -32,7 +35,7 @@ export function MajToast() {
   }, [enCours]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- toast impératif, tenu en phase avec l'état lu
-  useEffect(() => afficher(vueMaj(etat), setEtat), [etat]);
+  useEffect(() => afficher(vueMaj(etat, m), setEtat, m), [etat, m]);
 
   return null;
 }
@@ -42,7 +45,7 @@ let toast: { id: string; cle: string } | null = null;
 const RAPPEL_MS = 24 * 60 * 60_000;
 const fermees = new Map<string, number>();
 
-function afficher(vue: VueMaj | null, setEtat: (etat: EtatMaj | null) => void) {
+function afficher(vue: VueMaj | null, setEtat: (etat: EtatMaj | null) => void, m: MessageResolver) {
   if (!vue || Date.now() - (fermees.get(vue.cle) ?? 0) < RAPPEL_MS) {
     if (toast) toastManager.close(toast.id);
     toast = null;
@@ -68,8 +71,7 @@ function afficher(vue: VueMaj | null, setEtat: (etat: EtatMaj | null) => void) {
       ...(action
         ? {
             hideCloseButton: true,
-            // oxlint-disable-next-line t3code/no-untranslated-copy -- J3 Code n'existe qu'en français
-            secondaryActionProps: { children: "Plus tard", onClick: () => fermer(cle) },
+            secondaryActionProps: { children: m(msg("Later")), onClick: () => fermer(cle) },
             secondaryActionVariant: "ghost" as const,
           }
         : {}),

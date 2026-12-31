@@ -2148,8 +2148,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             // Inside the row, so pointing at it keeps the row's hover.
             <button
               type="button"
-              // oxlint-disable-next-line t3code/no-untranslated-copy -- J3 n'existe qu'en français
-              aria-label={`Sous-chats de ${thread.title}`}
+              aria-label={gt`Subchats of ${{ title: thread.title }}`}
               aria-expanded={!props.branch.collapsed}
               className="absolute start-0 top-1/2 flex size-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
               onPointerDown={(event) => event.stopPropagation()}

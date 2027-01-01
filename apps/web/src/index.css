@@ -3370,3 +3370,15 @@ body:has(.composer-context-tray:not([data-compact]) button[data-composer-context
   position: relative;
   color: var(--muted-foreground);
 }
+
+/* Trait de dépôt d'un chat déplacé dans son projet, au-dessus de la page. */
+.j3-depot-chat {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 60;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--primary);
+  pointer-events: none;
+}

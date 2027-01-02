@@ -43,7 +43,7 @@ L'app T3 Code officielle se met à jour seule et charge l'interface de ce dépô
 
 - `installer` n'ajoute que les réglages absents. Les fichiers modifiés sont d'abord copiés dans `~/.t3/j3-sauvegardes`.
 - Si `maj` échoue, la branche et l'interface ne changent pas. Journal : `~/Library/Caches/j3-code/verification-frontend.log`. Rien n'est poussé.
-- Le thème « Mat » est choisi d'office, sauf si un thème par défaut existe déjà. C'est `j3-verre` sur un fond uni, fabriqué à l'installation : une seule source à modifier.
+- Le thème « Mat » est choisi d'office, sauf si un thème par défaut existe déjà. C'est `j3-verre` sur un fond uni, fabriqué par l'interface elle-même : une seule source à modifier.
 
 | Variable pour essayer à part | Rôle                                                      |
 | ---------------------------- | --------------------------------------------------------- |

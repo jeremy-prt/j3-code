@@ -1,7 +1,6 @@
 // Pose ou retire les réglages de J3 dans le dossier de données de l'app T3 Code officielle.
 //   frontend-reglages.mjs installer <userdata> <interface>
 //   frontend-reglages.mjs retirer <userdata>
-import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 import * as NodeURL from "node:url";
@@ -86,18 +85,8 @@ const modele = (nom) =>
     ),
   );
 
+// Livré dans l'interface elle-même : apps/web/src/j3Theme.ts.
 const THEME = "j3-mat";
-
-/** Le thème verre sur un fond uni : la fenêtre officielle ne laisse pas voir le bureau. */
-function themeOpaque(verre) {
-  const fond = "html, body { background: transparent !important; }";
-  const { css, ...reste } = JSON.parse(verre.replaceAll("j3-verre", THEME));
-  if (css.split(fond).length !== 2)
-    throw new Error("j3-verre.json: the window background rule was not found");
-  // Ce gris, sous la teinte du thème, redonne la barre latérale du verre devant un bureau sombre.
-  const opaque = css.replace(fond, "html, body { background: #252525 !important; }");
-  return `${JSON.stringify({ ...reste, name: "Mat", css: opaque }, null, 2)}\n`;
-}
 
 const bureau = lireReglages("desktop-settings.json");
 
@@ -133,20 +122,6 @@ prevoirReglages(
   "client-settings.json",
   client,
   client.settings === clientActuel ? { ...client, settings: clientComplet } : clientComplet,
-);
-
-// Le thème masque l'icône du Mac local, il lui faut donc l'identifiant de cette machine.
-let identifiant = lire(NodePath.join(userdata, "environment-id"))?.trim();
-if (!identifiant) {
-  identifiant = NodeCrypto.randomUUID();
-  prevoir("environment-id", identifiant);
-}
-const theme = themeOpaque(
-  NodeFS.readFileSync(NodePath.join(ici, "themes", "j3-verre.json"), "utf8"),
-);
-prevoir(
-  NodePath.join("themes", `${THEME}.json`),
-  theme.replaceAll("__LOCAL_ENVIRONMENT_ID__", identifiant),
 );
 
 prevoirReglages("desktop-settings.json", bureau, { ...bureau, customFrontend: { directory } });

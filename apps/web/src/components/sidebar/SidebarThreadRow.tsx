@@ -2116,6 +2116,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     return (
       <li
         data-thread-item={threadKey}
+        data-local-thread={isLocal ? "" : undefined}
         data-sidebar-section={props.section}
         {...sortableRootProps}
         {...(props.branch
@@ -2301,7 +2302,6 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               <CellulesFixes
                 nomMachine={props.nomMachineVisible === true}
                 cellules={[
-                  dictationIcon,
                   draftIndicator,
                   shows("issues") ? issueBadge : null,
                   shows("pullRequest") ? prBadge : null,
@@ -2344,7 +2344,12 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                       "group-any-hover/sidebar-row:pointer-events-none group-has-[button:focus-visible]/sidebar-action-slot:opacity-0",
                   )}
                 >
-                  {pendingSync ? (
+                  {dictationIcon ? (
+                    // J3: in the time slot, as a column of its own would push the title.
+                    <span className={cn("inline-flex justify-end", !multiline && "w-11")}>
+                      {dictationIcon}
+                    </span>
+                  ) : pendingSync ? (
                     <span className="text-xs">
                       <PendingSyncLabel />
                     </span>
@@ -2472,6 +2477,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   return (
     <li
       data-thread-item={threadKey}
+      data-local-thread={isLocal ? "" : undefined}
       data-sidebar-section={props.section}
       {...sortableRootProps}
       {...(fileDropHandlers ?? {})}

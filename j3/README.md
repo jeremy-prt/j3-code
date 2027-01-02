@@ -22,9 +22,9 @@ The `j3` branch is T3 Code at the version written in `BASE`, plus the J3 Code in
 
 ## Update
 
-The app checks for new stable versions of T3 Code and shows a notification at the top right.
+The app checks for new J3 Code changes, published on [jeremy-prt/j3-code](https://github.com/jeremy-prt/j3-code), and for new stable versions of T3 Code. It shows a notification at the top right, J3 Code first: its changes often include the new T3 Code version already.
 
-1. **Apply** runs `mise-a-jour.sh preparer`: it merges in a working copy, Claude resolves conflicts using `A-GARDER.md`, then it builds and tests. You can keep using the app.
+1. **Apply** runs `mise-a-jour.sh preparer-j3` or `preparer`: it merges in a working copy, Claude resolves conflicts using `A-GARDER.md`, then it builds and tests. You can keep using the app.
 2. **Restart** closes the app, installs the new version, reopens it and pushes the branch to GitHub.
 
 If it fails, neither the repository nor the app changes. The log is in `~/.j3-code/maj.log`. The previous app stays in `~/Library/Caches/j3-code/precedente`: rename it to `J3 Code.app` to put it back.

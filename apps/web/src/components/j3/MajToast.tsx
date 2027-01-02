@@ -4,14 +4,14 @@ import { useEffect, useState } from "react";
 
 import type { MessageResolver } from "~/i18n/messages";
 import { toastManager } from "../ui/toast";
-import { vueMaj, type EtatMaj, type VueMaj } from "./maj.logic";
+import { vueMaj, type EtatMaj, type SourceMaj, type VueMaj } from "./maj.logic";
 
 declare global {
   interface Window {
     j3Maj?: {
       lire: () => Promise<EtatMaj | null>;
-      appliquer: () => Promise<EtatMaj | null>;
-      installer: () => Promise<EtatMaj | null>;
+      appliquer: (source?: SourceMaj) => Promise<EtatMaj | null>;
+      installer: (source?: SourceMaj) => Promise<EtatMaj | null>;
     };
   }
 }
@@ -20,7 +20,7 @@ const VEILLE_MS = 30 * 60_000;
 const SUIVI_MS = 2_000;
 const TYPES = { "en-cours": "loading", pret: "success", echec: "error" } as const;
 
-/** Suit les mises à jour de T3 Code et tient à jour un seul toast, en haut à droite. */
+/** Suit les mises à jour de J3 Code et de T3 Code, et tient à jour un seul toast, en haut à droite. */
 export function MajToast() {
   const m = useMessages();
   const [etat, setEtat] = useState<EtatMaj | null>(null);
@@ -35,7 +35,7 @@ export function MajToast() {
   }, [enCours]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- toast impératif, tenu en phase avec l'état lu
-  useEffect(() => afficher(vueMaj(etat, m), setEtat, m), [etat, m]);
+  useEffect(() => afficher(vueMaj(etat, m, estFermee), setEtat, m), [etat, m]);
 
   return null;
 }
@@ -44,9 +44,10 @@ let toast: { id: string; cle: string } | null = null;
 // « Plus tard » vaut pour 24 h, ou jusqu'au prochain lancement ou changement d'état.
 const RAPPEL_MS = 24 * 60 * 60_000;
 const fermees = new Map<string, number>();
+const estFermee = (cle: string) => Date.now() - (fermees.get(cle) ?? 0) < RAPPEL_MS;
 
 function afficher(vue: VueMaj | null, setEtat: (etat: EtatMaj | null) => void, m: MessageResolver) {
-  if (!vue || Date.now() - (fermees.get(vue.cle) ?? 0) < RAPPEL_MS) {
+  if (!vue) {
     if (toast) toastManager.close(toast.id);
     toast = null;
     return;
@@ -60,7 +61,8 @@ function afficher(vue: VueMaj | null, setEtat: (etat: EtatMaj | null) => void, m
     actionProps: action
       ? {
           children: action.libelle,
-          onClick: () => void window.j3Maj?.[action.commande]().then(setEtat, () => undefined),
+          onClick: () =>
+            void window.j3Maj?.[action.commande](action.source).then(setEtat, () => undefined),
         }
       : undefined,
     data: {

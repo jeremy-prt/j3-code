@@ -3670,6 +3670,7 @@
   "8e4a0116a2538d46": [["hidden", "plural", { "one": [["hidden"], " masqué"], "other": [["hidden"], " masqués"] }]],
   "7f1ecb85ce32596b": "Échec de la copie de la branche",
   "373e4ba119612e4e": "Échec de la copie de l’ID du fil",
+  "0d6289c997a0e168": "Trier les chats par dernier message",
   "98fc8937fe327596": "Le titre du fil ne peut pas être vide",
   "44d341907571bd4f": "Échec du renommage du fil",
   "19180f7cff28da58": "Échec de la clôture du fil",

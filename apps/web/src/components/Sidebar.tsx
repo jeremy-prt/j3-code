@@ -275,6 +275,16 @@ import {
   SECTIONS_INBOX,
 } from "./j3/affichageSidebar.logic";
 import { ArchiverClos } from "./j3/ArchiverClos";
+import {
+  chatsRangesALaMain,
+  type DossierRangeable,
+  enregistrerDepotChat,
+  montrerDepotChat,
+  oublierOrdreChats,
+  trouverDepotChat,
+  useOrdresChats,
+} from "./j3/ordreChats";
+import { rangerChats, regrouperBlocs } from "./j3/ordreChats.logic";
 import { stackedThreadToast, toastManager } from "./ui/toast";
 import { titleRegenerationToast } from "./threadTitleRegenerationToast";
 import { copyThreadReference } from "../lib/copyThreadReference";
@@ -726,10 +736,20 @@ function useSidebarThreads(input: {
     visibleSnoozedThreads,
     visibleWorkingThreads,
   } = shelves;
+  const ordresChats = useOrdresChats();
   const projectFolders =
     folderGroups === null
       ? null
-      : groupSidebarThreadsByProject(folderGroups, activeThreads, keepEmpty).map((folder) => {
+      : groupSidebarThreadsByProject(folderGroups, activeThreads, keepEmpty).map((grouped) => {
+          // J3: chats dragged inside their project keep that order.
+          const folder = {
+            group: grouped.group,
+            threads: rangerChats(
+              grouped.threads,
+              ordresChats[grouped.group.projectKey],
+              threadShellKey,
+            ),
+          };
           const collapsed = !resolveProjectExpanded(
             projectExpandedById,
             sidebarFolderExpansionKeys(folder.group),
@@ -746,6 +766,7 @@ function useSidebarThreads(input: {
           return {
             group: folder.group,
             collapsed,
+            allKeys: folder.threads.map(threadShellKey),
             threads: listsAll
               ? folder.threads
               : [
@@ -1538,6 +1559,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       : { id: "pin", label: gt`Pin project`, icon: "pin" },
                   ]
                 : []),
+              ...(chatsRangesALaMain(group.projectKey)
+                ? [{ id: "forget-order", label: gt`Sort chats by latest message` }]
+                : []),
               { id: "project-settings", label: gt`Project settings`, icon: "settings" },
             ],
             position,
@@ -1555,6 +1579,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           case "pin":
           case "unpin":
             setProjectGroupPinned(group, clicked.value === "pin");
+            return;
+          case "forget-order":
+            oublierOrdreChats(group.projectKey);
             return;
           case "project-settings":
             openProjectSettings(group);
@@ -1658,6 +1685,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         allOrderedThreadKeys.filter((key) => tree.rows.has(key) || visibleKeys.has(key)),
       )
     : flatKeys;
+  // J3: a chat moves with its subchats, and a subchat never moves alone.
+  const dossiersRangeables: readonly DossierRangeable[] = (projectFolders ?? []).map((folder) => ({
+    projet: folder.group.projectKey,
+    blocs: regrouperBlocs(folder.allKeys, (key) =>
+      tree.rows.has(key) ? outlines.get(key)?.members.map(threadShellKey) : undefined,
+    ),
+  }));
+  const dossiersRangeablesRef = useRef(dossiersRangeables);
+  const branchesRef = useRef(tree.rows);
   const pinnedByGroup = pinnedThreadsByGroup(threads);
   const groupPinTargets = (outline: Parameters<typeof SidebarThreadGroup>[0]["outline"]) =>
     threadGroupPinTargets(
@@ -2204,7 +2240,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   };
 
   // Folder rows drag out to the composer or onto another project's folder. Folders own their
-  // order, so nothing sorts in the list.
+  // order, so nothing sorts in the list. J3 reorders them itself: see resolveDepotChat.
   const isContextDrag =
     projectFolders !== null ||
     dragState?.contextDrag === true ||
@@ -2217,6 +2253,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     dragScrollRef.current = null;
     endThreadContextDrag();
     showFolderMoveTarget(null);
+    montrerDepotChat(null);
     if (started) {
       listMotionRef.current?.release(scroll && !scroll.outside ? scroll.labelHeight : 0);
       setDragState(null);
@@ -2286,6 +2323,19 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     row?.setAttribute("data-thread-move-over", "");
     folderMoveRowRef.current = row;
   };
+  // J3: where a lone chat would land among the chats of its own project.
+  const resolveDepotChat = (point: { x: number; y: number }) => {
+    const cle = contextDragKeyRef.current;
+    const liste = threadListRef.current;
+    if (
+      cle === null ||
+      liste === null ||
+      branchesRef.current.get(cle)?.parent !== undefined ||
+      contextDragThreads().length !== 1
+    )
+      return null;
+    return trouverDepotChat({ liste, y: point.y, cle, dossiers: dossiersRangeablesRef.current });
+  };
   const pointerOutsideThreadList = (point: { x: number; y: number }) => {
     // Search results replace the thread list, so only one of them is mounted.
     const bounds = (threadListRef.current ?? searchResultsListRef.current)?.getBoundingClientRect();
@@ -2313,17 +2363,22 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     else updateDragState();
     const folderMove = contextDrag ? null : resolveFolderMove(point);
     showFolderMoveTarget(folderMove?.row ?? null);
+    const depotChat = contextDrag || folderMove ? null : resolveDepotChat(point);
+    montrerDepotChat(depotChat);
     if (!contextDrag) {
       if (scroll?.outside) {
         scroll.outside = false;
         scroll.viewport.scrollTop = scroll.top + scroll.labelHeight;
       }
-      if (folderMove === null) {
+      const moved =
+        folderMove?.thread ??
+        (depotChat ? threadByKeyRef.current.get(contextDragKeyRef.current ?? "") : undefined);
+      if (moved === undefined) {
         endThreadContextDrag();
         return false;
       }
       moveThreadContextDragGhost(point, {
-        title: folderMove.thread.title.trim() || gt`Thread`,
+        title: moved.title.trim() || gt`Thread`,
         count: 1,
       });
       return true;
@@ -2350,7 +2405,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       );
       return true;
     }
-    if (!pointerOutsideThreadList(point)) return false;
+    if (!pointerOutsideThreadList(point)) {
+      const depotChat = resolveDepotChat(point);
+      if (depotChat === null) return false;
+      enregistrerDepotChat(depotChat);
+      return true;
+    }
     restoreDragScroll();
     dropThreadContext(point, contextDragThreads());
     return true;
@@ -2369,6 +2429,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- publishes committed list data to refs read by stable drag and sweep callbacks
   useLayoutEffect(() => {
     projectGroupsRef.current = projectGroups;
+    dossiersRangeablesRef.current = dossiersRangeables;
+    branchesRef.current = tree.rows;
     orderedThreadKeysRef.current = orderedThreadKeys;
     threadByKeyRef.current = threadByKey;
     settledThreadKeysRef.current = settledThreadKeys;

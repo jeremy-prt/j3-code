@@ -4127,6 +4127,7 @@
   "8e4a0116a2538d46": [["hidden", "plural", { "few": [["hidden"], " ukryte"], "many": [["hidden"], " ukrytych"], "one": [["hidden"], " ukryty"], "other": [["hidden"], " ukrytych"] }]],
   "7f1ecb85ce32596b": "Nie udało się skopiować gałęzi",
   "373e4ba119612e4e": "Nie udało się skopiować identyfikatora wątku",
+  "0d6289c997a0e168": "Sort chats by latest message",
   "98fc8937fe327596": "Tytuł wątku nie może być pusty",
   "44d341907571bd4f": "Nie udało się zmienić nazwy wątku",
   "19180f7cff28da58": "Nie udało się dokończyć wątku",

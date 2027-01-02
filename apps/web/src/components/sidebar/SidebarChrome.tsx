@@ -380,8 +380,13 @@ export const SidebarChromeFooter = memo(function SidebarChromeFooter({
         <SidebarProviderUpdatePill />
         <SidebarUpdateArchitectureWarning />
       </div>
-      <div className={cn(isElectron && "drag-region")}>
+      <div className={cn("flex items-center", isElectron && "drag-region")}>
         <SidebarUtilityMenu />
+        {/* J3: TRADEMARK.md asks a distributed build to say it is not the official one. */}
+        <span className="shrink-0 pe-2 text-xs text-muted-foreground">
+          {/* oxlint-disable-next-line t3code/no-untranslated-copy -- legal notice */}
+          {"Unofficial"}
+        </span>
       </div>
     </SidebarFooter>
   );

@@ -1,63 +1,69 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useSyncExternalStore } from "react";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { type EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import { arrangeTree, type Relations, type Branch } from "./subchatTree";
+import { runAtomCommand, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import { threadReferenceRef } from "@t3tools/client-runtime/thread-origin";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+
+import { appAtomRegistry } from "../../rpc/atomRegistry";
+import { useConnectedEnvironmentIds } from "../../state/environments";
+import { threadRecordRead } from "../../state/orchestration";
+import { createLaunchParents } from "./launchParents.logic";
+import { arrangeTree, type Branch } from "./subchatTree";
 
 type Group = { members: readonly EnvironmentThreadShell[]; group: { name: string } };
-declare global {
-  interface Window {
-    subchatTree?: { read: () => Promise<Relations | null> };
-  }
-}
+
+const launchParents = createLaunchParents(async (ref) => {
+  const result = await runAtomCommand(
+    appAtomRegistry,
+    threadRecordRead,
+    { environmentId: ref.environmentId, input: { threadId: ref.threadId, fields: [] } },
+    // A machine that never answers must not hold its place in the queue.
+    { reportFailure: false, reportDefect: false, signal: AbortSignal.timeout(15_000) },
+  );
+  if (result._tag === "Failure") throw squashAtomCommandFailure(result);
+  const { launchedFrom } = result.value.thread;
+  return launchedFrom ? threadReferenceRef(launchedFrom, ref.environmentId) : null;
+});
+
+const threadKey = (thread: EnvironmentThreadShell) =>
+  scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
 
 export function useSubchatTree(groups: ReadonlyMap<string, Group>, route: string | null) {
-  const [links, setLinks] = useState<Relations | null>(null);
   const [closed, setClosed] = useState<ReadonlySet<string>>(() => new Set());
   const candidates = [...groups.entries()].filter(([, g]) => g.group.name.startsWith("🎛"));
   const signature = JSON.stringify(
-    candidates.map(([id, g]) => [id, g.members.map((t) => t.id).sort()]),
+    candidates
+      .flatMap(([, g]) => g.members.map((t) => scopeThreadRef(t.environmentId, t.id)))
+      .sort((a, b) => scopedThreadKey(a).localeCompare(scopedThreadKey(b))),
   );
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- reads the tree from the desktop bridge
+  const connected = useConnectedEnvironmentIds();
+  const parentsKnown = useSyncExternalStore(launchParents.subscribe, launchParents.snapshot);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- asks the servers about threads new to a tree, or whose machine just came back
   useEffect(() => {
-    if (!window.subchatTree || signature === "[]") return;
-    let stale = false;
-    void window.subchatTree
-      .read()
-      .then((result) => {
-        if (!stale) setLinks(result);
-      })
-      .catch(() => {
-        if (!stale) setLinks(null);
-      });
-    return () => {
-      stale = true;
-    };
-  }, [signature]);
+    const refs: ScopedThreadRef[] = JSON.parse(signature);
+    launchParents.request(refs.filter((ref) => connected.includes(ref.environmentId)));
+  }, [signature, connected]);
   const rows = new Map<string, Branch>();
   const order = new Map<string, string[]>();
   const parentOf = new Map<string, string>();
   const owners = new Map<string, string>();
-  if (links) {
-    const creator = new Map(links.edges.map((edge) => [edge.child, edge.parent]));
-    for (const [id, g] of candidates) {
-      if (!g.members.every((t) => t.environmentId === links.environment)) continue;
-      const keys = new Map<string, string>(
-        g.members.map((t) => [t.id, scopedThreadKey(scopeThreadRef(t.environmentId, t.id))]),
-      );
-      const parents = new Map<string, string>();
-      for (const [tid, key] of keys) {
-        const parent = keys.get(creator.get(tid) ?? "");
-        if (parent) {
-          parents.set(key, parent);
-          parentOf.set(key, parent);
-        }
+  for (const [id, g] of candidates) {
+    const keys = g.members.map(threadKey);
+    const members = new Set(keys);
+    const parents = new Map<string, string>();
+    for (const key of keys) {
+      const parent = parentsKnown.get(key);
+      if (parent && members.has(parent)) {
+        parents.set(key, parent);
+        parentOf.set(key, parent);
       }
-      if (!parents.size) continue;
-      const tree = arrangeTree([...keys.values()], parents, closed);
-      order.set(id, [...tree.keys()]);
-      for (const key of keys.values()) owners.set(key, id);
-      for (const [key, row] of tree) rows.set(key, row);
     }
+    if (!parents.size) continue;
+    const tree = arrangeTree(keys, parents, closed);
+    order.set(id, [...tree.keys()]);
+    for (const key of keys) owners.set(key, id);
+    for (const [key, row] of tree) rows.set(key, row);
   }
   const toggle = (key: string) =>
     setClosed((prev) => {

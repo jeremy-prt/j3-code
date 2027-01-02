@@ -1,4 +1,3 @@
-export type Relations = { environment: string; edges: { parent: string; child: string }[] };
 export type Branch = {
   depth: number;
   hasChildren: boolean;

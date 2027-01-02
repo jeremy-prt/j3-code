@@ -13,3 +13,9 @@ export const threadTitlesRead = createEnvironmentRpcCommand(connectionAtomRuntim
   label: "environment-data:orchestration:thread-titles-read",
   tag: ORCHESTRATION_V2_WS_METHODS.getThreadTitles,
 });
+
+/** With `fields: []`, a thread's own record without its history. */
+export const threadRecordRead = createEnvironmentRpcCommand(connectionAtomRuntime, {
+  label: "environment-data:orchestration:thread-record-read",
+  tag: ORCHESTRATION_V2_WS_METHODS.getThreadProjection,
+});

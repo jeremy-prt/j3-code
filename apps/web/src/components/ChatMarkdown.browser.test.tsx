@@ -600,6 +600,12 @@ function buttonsLabelled(container: HTMLElement, label: string) {
   );
 }
 
+// J3: copied text leaves out a plain quote's "> ", and keeps the one that carries an alert.
+const withoutQuoteMarks = (copy: string) =>
+  copy.startsWith("> [!")
+    ? copy.replace(/^> > ?/gm, "> ").replace(/^> $/gm, ">")
+    : copy.replace(/^( *)(?:> ?)+/gm, "$1").replace(/^ +$/gm, "");
+
 const USER_MESSAGE = { userMessage: true };
 
 it("loads a host image through the page's own route when there is no environment", async () => {
@@ -1206,15 +1212,18 @@ describe("ChatMarkdown copy", () => {
     selection.removeAllRanges();
     selection.addRange(range);
     const copied = chatMarkdownClipboardPayload(selection)?.text;
-    expect(copied).toBe(source.replaceAll("[^a]", "[^1]").replaceAll("[^my-note]", "[^2]"));
+    expect(copied).toBe(
+      withoutQuoteMarks(source.replaceAll("[^a]", "[^1]").replaceAll("[^my-note]", "[^2]")),
+    );
     await using pasted = await renderText(copied!);
     await vi.waitFor(() =>
       expect(
         pasted.container.querySelector("section pre:not([aria-hidden])")?.textContent,
       ).toContain("sample()"),
     );
-    expect(pasted.container.querySelector("section[data-footnotes]")?.textContent).toBe(
-      footnotes.textContent,
+    const words = (element: Element | null) => element?.textContent?.split(/\s+/);
+    expect(words(pasted.container.querySelector("section[data-footnotes]"))).toEqual(
+      words(footnotes),
     );
   });
 
@@ -1233,7 +1242,7 @@ describe("ChatMarkdown copy", () => {
     const selection = window.getSelection()!;
     selection.removeAllRanges();
     selection.addRange(range);
-    expect(chatMarkdownClipboardPayload(selection)?.text).toBe(copy);
+    expect(chatMarkdownClipboardPayload(selection)?.text).toBe(withoutQuoteMarks(copy));
   });
 
   it("copies a compact raw HTML definition list with each term and definition on its own line", async () => {
@@ -1267,7 +1276,7 @@ describe("ChatMarkdown copy", () => {
     const selection = window.getSelection()!;
     selection.removeAllRanges();
     selection.addRange(range);
-    expect(chatMarkdownClipboardPayload(selection)?.text).toBe(copy);
+    expect(chatMarkdownClipboardPayload(selection)?.text).toBe(withoutQuoteMarks(copy));
   });
 
   it.each([
@@ -1298,7 +1307,9 @@ describe("ChatMarkdown copy", () => {
       selection.removeAllRanges();
       selection.addRange(range);
       // Highlighted code fills in after the first paint.
-      await vi.waitFor(() => expect(chatMarkdownClipboardPayload(selection)?.text).toBe(copy));
+      await vi.waitFor(() =>
+        expect(chatMarkdownClipboardPayload(selection)?.text).toBe(withoutQuoteMarks(copy)),
+      );
     },
   );
 
@@ -1315,7 +1326,7 @@ describe("ChatMarkdown copy", () => {
     const selection = window.getSelection()!;
     selection.removeAllRanges();
     selection.addRange(range);
-    expect(chatMarkdownClipboardPayload(selection)?.text).toBe(copy);
+    expect(chatMarkdownClipboardPayload(selection)?.text).toBe(withoutQuoteMarks(copy));
   });
 
   it.each([
@@ -1383,7 +1394,7 @@ describe("ChatMarkdown copy", () => {
       "child b",
       "> outer\n> - child a\n> - child b",
     ],
-  ])("keeps the quote when copying %j from %j to %j", async (source, from, to, copy) => {
+  ])("copies a quote without its marks: %j from %j to %j", async (source, from, to, copy) => {
     setup();
     await using screen = await renderText(source);
     const walker = document.createTreeWalker(screen.container, NodeFilter.SHOW_TEXT);
@@ -1398,7 +1409,7 @@ describe("ChatMarkdown copy", () => {
     selection.removeAllRanges();
     selection.addRange(range);
     const payload = chatMarkdownClipboardPayload(selection);
-    expect(payload?.text).toBe(copy);
+    expect(payload?.text).toBe(withoutQuoteMarks(copy));
     const html = new DOMParser().parseFromString(payload?.html ?? "", "text/html");
     expect(html.querySelectorAll("li:not(ul > li, ol > li)")).toHaveLength(0);
   });

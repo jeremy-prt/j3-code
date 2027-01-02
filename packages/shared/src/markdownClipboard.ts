@@ -1649,6 +1649,18 @@ function cloneWithListMarkers(range: Range, container: Element): void {
   }
 }
 
+// J3: a quote is often a draft to paste elsewhere, where "> " on every line is noise.
+// The HTML flavor keeps the quote for rich text editors.
+function withoutQuoteMarks(container: Element): Node {
+  const copy = container.cloneNode(true) as Element;
+  for (const quote of copy.querySelectorAll(`blockquote:not([${ALERT_ATTRIBUTE}])`)) {
+    const plain = document.createElement("div");
+    plain.append(...quote.childNodes);
+    quote.replaceWith(plain);
+  }
+  return copy;
+}
+
 export function chatMarkdownClipboardPayload(
   selection: Selection,
 ): MarkdownClipboardPayload | null {
@@ -1693,7 +1705,7 @@ export function chatMarkdownClipboardPayload(
       }
       continue;
     }
-    const text = serializeRenderedMarkdownFragment(container);
+    const text = serializeRenderedMarkdownFragment(withoutQuoteMarks(container));
     if (!text) continue;
     texts.push(text);
     htmls.push(sanitizedHtmlFrom(container));

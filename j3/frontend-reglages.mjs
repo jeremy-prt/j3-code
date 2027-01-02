@@ -96,7 +96,7 @@ function themeOpaque(verre) {
     throw new Error("j3-verre.json: the window background rule was not found");
   // Ce gris, sous la teinte du thème, redonne la barre latérale du verre devant un bureau sombre.
   const opaque = css.replace(fond, "html, body { background: #252525 !important; }");
-  return `${JSON.stringify({ ...reste, name: "J3 Mat", css: opaque }, null, 2)}\n`;
+  return `${JSON.stringify({ ...reste, name: "Mat", css: opaque }, null, 2)}\n`;
 }
 
 const bureau = lireReglages("desktop-settings.json");
@@ -157,4 +157,4 @@ const gardes = Object.keys(voulus).filter(
 );
 if (gardes.length > 0) console.log(`Your own settings were kept: ${gardes.join(", ")}`);
 if (serveurComplet.defaultTheme !== THEME)
-  console.log("Your default theme was kept: choose J3 Mat in Settings > Appearance");
+  console.log("Your default theme was kept: choose Mat in Settings > Appearance");

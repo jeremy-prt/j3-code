@@ -60,7 +60,7 @@ Après chaque version de T3 Code reprise avec `maj`, l'interface partagée sur t
 
 ```sh
 VITE_HTTP_URL= VITE_WS_URL= T3CODE_WEB_SOURCEMAP=0 APP_VERSION=X.Y.Z pnpm --filter @t3tools/web build
-npx t3extensions@latest init ./apps/web/dist --out t3/j3.json --tag j3-frontend-X.Y.Z --t3-version X.Y.Z …
+npx t3extensions@latest init ./apps/web/dist --name j3 --branch frontend-custom --tag j3-frontend-X.Y.Z --t3-version X.Y.Z …
 ```
 
 Reprendre titre, textes et capture de `t3/j3.json`, toujours avec un `--tag` neuf, puis committer et pousser `t3/j3.json`.

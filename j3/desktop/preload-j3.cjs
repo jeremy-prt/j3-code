@@ -5,7 +5,7 @@ if (location.protocol === "t3code:" && location.hostname === "app" && process.is
   });
   contextBridge.exposeInMainWorld("j3Maj", {
     lire: () => ipcRenderer.invoke("j3-maj-lire"),
-    appliquer: () => ipcRenderer.invoke("j3-maj-appliquer"),
+    appliquer: (source) => ipcRenderer.invoke("j3-maj-appliquer", source),
     installer: () => ipcRenderer.invoke("j3-maj-installer"),
   });
 }
